@@ -1,0 +1,35 @@
+{
+	"name": "naze-api",
+	"version": "2.1.1",
+	"description": "Official TypeScript & JavaScript Client SDK for Naze API",
+	"main": "./dist/index.js",
+	"module": "./dist/index.mjs",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.mjs",
+			"require": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"pregenerate": "node fetch-schema.js",
+		"generate": "openapi --input ./swagger-active.json --output ./src --client fetch --useOptions --useUnionTypes",
+		"postgenerate": "node -e \"const fs = require('fs'); const s = fs.readFileSync('src/index.ts', 'utf8'); if (!s.includes('Naze')) { fs.appendFileSync('src/index.ts', '\\nexport { Naze, default } from \\'./Naze\\';\\nexport type { NazeConfig } from \\'./Naze\\';\\n'); }\"",
+		"build": "tsup src/index.ts --format cjs,esm --dts --minify"
+	},
+	"keywords": [
+		"naze-api",
+		"sdk"
+	],
+	"author": "nazedev",
+	"license": "ISC",
+	"devDependencies": {
+		"openapi-typescript-codegen": "^0.18.0",
+		"tsup": "^8.0.2",
+		"typescript": "^5.3.3"
+	}
+}
