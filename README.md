@@ -30,6 +30,7 @@ Zero-dependency, strictly typed, dual-module (ESM and CommonJS) SDK providing pr
 | **Strict TypeScript Support** | Ships complete `.d.ts` and `.d.mts` declarations with union types and destructured options objects. |
 | **Dual Module Output** | First-class support for both ECMAScript Modules (`import`) and CommonJS (`require`). |
 | **Tree-Shakable Architecture** | Import the unified `Naze` client for convenience or individual service classes for minimal edge bundles. |
+| **Automatic Origin Failover** | Seamlessly fails over from `https://naze.dev/api/v1` to `https://nazedev-api.hf.space` during edge/tunnel outages (`530`, `520–526`, non-JSON `502–504`, network/timeout errors) with 60s sticky cooldown and automatic recovery. |
 | **Authentication Introspection** | Built-in `naze.auth` namespace to verify API keys, inspect active scopes, and track remaining daily quota. |
 
 ---
@@ -86,6 +87,9 @@ export NAZE_API_KEY="nz_live_your_api_key_here"
 | :--- | :--- | :--- | :--- |
 | `apiKey` | `string \| undefined` | `process.env.NAZE_API_KEY` | Your Naze API key. Sent via `x-api-key` and `apikey` headers, as well as Bearer authorization. |
 | `baseUrl` | `string` | `"https://naze.dev/api/v1"` | Base URL for API requests. Override only for staging or self-hosted deployments. |
+| `fallbackBaseUrl` | `string \| null \| undefined` | `"https://nazedev-api.hf.space"` *(auto when using default `naze.dev`)* | Automatic failover origin used when the primary gateway is unreachable (network/timeout error, Cloudflare Tunnel `530`, or non-JSON `502`/`503`/`504`). Pass `null` or `""` to disable. |
+| `fallbackCooldownMs` | `number` | `60000` | Sticky cooldown window (ms) to route directly to the fallback origin after a primary outage before probing `naze.dev` again for automatic recovery. |
+| `timeout` | `number` | `30000` | Per-attempt request timeout in milliseconds. |
 | `headers` | `Record<string, string>` | `undefined` | Custom HTTP headers merged into every outgoing request. |
 
 ---

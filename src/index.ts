@@ -44,3 +44,10 @@ export { WeatherService } from './services/WeatherService';
 
 export { Naze, default } from './Naze';
 export type { NazeConfig } from './Naze';
+export {
+    DEFAULT_BASE_URL,
+    DEFAULT_FALLBACK_BASE_URL,
+    DEFAULT_FALLBACK_COOLDOWN_MS,
+    DEFAULT_TIMEOUT_MS,
+    resetFailoverState,
+} from './core/failover';

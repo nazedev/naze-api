@@ -53,6 +53,9 @@ type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
 type Headers = Record<string, string>;
 type OpenAPIConfig = {
     BASE: string;
+    FALLBACK_BASE?: string;
+    FALLBACK_COOLDOWN_MS?: number;
+    TIMEOUT?: number;
     VERSION: string;
     WITH_CREDENTIALS: boolean;
     CREDENTIALS: 'include' | 'omit' | 'same-origin';
@@ -5718,11 +5721,17 @@ declare class WeatherService {
 interface NazeConfig {
     apiKey?: string;
     baseUrl?: string;
+    fallbackBaseUrl?: string | null;
+    fallbackCooldownMs?: number;
+    timeout?: number;
     headers?: Record<string, string>;
 }
 declare class Naze {
     readonly apiKey?: string;
     readonly baseUrl: string;
+    readonly fallbackBaseUrl?: string;
+    readonly fallbackCooldownMs: number;
+    readonly timeout: number;
     readonly auth: typeof AuthenticationService;
     readonly authentication: typeof AuthenticationService;
     readonly ai: typeof AiService;
@@ -5761,4 +5770,10 @@ declare class Naze {
     getConfig(): OpenAPIConfig;
 }
 
-export { AiService, AnimalsService, AnimeService, ApiError, AuthenticationService, BypassService, CancelError, CancelablePromise, CreateService, DeveloperService, DownloadService, EducationService, EntertainmentService, Ephoto360Service, type ErrorResponse, type FeatureUnavailableResponse, FinanceService, GamesService, GeographyService, HealthService, MediaService, MusicService, Naze, type NazeConfig, NewsService, OpenAPI, type OpenAPIConfig, OtherService, PhotofuniaService, PrimbonService, RandomService, ReligionService, SearchService, SocialService, SportsService, type SuccessResponse, TextService, TextproService, ToolsService, UploadService, WeatherService, Naze as default };
+declare const DEFAULT_BASE_URL = "https://naze.dev/api/v1";
+declare const DEFAULT_FALLBACK_BASE_URL = "https://nazedev-api.hf.space";
+declare const DEFAULT_FALLBACK_COOLDOWN_MS = 60000;
+declare const DEFAULT_TIMEOUT_MS = 30000;
+declare function resetFailoverState(): void;
+
+export { AiService, AnimalsService, AnimeService, ApiError, AuthenticationService, BypassService, CancelError, CancelablePromise, CreateService, DEFAULT_BASE_URL, DEFAULT_FALLBACK_BASE_URL, DEFAULT_FALLBACK_COOLDOWN_MS, DEFAULT_TIMEOUT_MS, DeveloperService, DownloadService, EducationService, EntertainmentService, Ephoto360Service, type ErrorResponse, type FeatureUnavailableResponse, FinanceService, GamesService, GeographyService, HealthService, MediaService, MusicService, Naze, type NazeConfig, NewsService, OpenAPI, type OpenAPIConfig, OtherService, PhotofuniaService, PrimbonService, RandomService, ReligionService, SearchService, SocialService, SportsService, type SuccessResponse, TextService, TextproService, ToolsService, UploadService, WeatherService, Naze as default, resetFailoverState };

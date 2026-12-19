@@ -1,5 +1,12 @@
 import { OpenAPI } from './core/OpenAPI';
 import type { OpenAPIConfig } from './core/OpenAPI';
+import {
+    DEFAULT_BASE_URL,
+    DEFAULT_FALLBACK_COOLDOWN_MS,
+    DEFAULT_TIMEOUT_MS,
+    normalizeBaseUrl,
+    resolveFallbackBaseUrl,
+} from './core/failover';
 
 import { AuthenticationService } from './services/AuthenticationService';
 import { AiService } from './services/AiService';
@@ -36,12 +43,31 @@ import { WeatherService } from './services/WeatherService';
 export interface NazeConfig {
     apiKey?: string;
     baseUrl?: string;
+    /**
+     * Secondary base URL used automatically when the primary origin (`naze.dev`) is unreachable
+     * (network/timeout error, Cloudflare Tunnel 530, or non-JSON 502/503/504 gateway error).
+     * Defaults to `https://nazedev-api.hf.space` when using the default `naze.dev` baseUrl.
+     * Pass `null` or `""` to disable automatic failover.
+     */
+    fallbackBaseUrl?: string | null;
+    /**
+     * How long (in ms) subsequent requests route directly to the fallback origin after a primary
+     * outage before probing the primary domain again for automatic recovery. Default: `60000` (60s).
+     */
+    fallbackCooldownMs?: number;
+    /**
+     * Per-attempt HTTP request timeout in milliseconds. Default: `30000` (30s).
+     */
+    timeout?: number;
     headers?: Record<string, string>;
 }
 
 export class Naze {
     public readonly apiKey?: string;
     public readonly baseUrl: string;
+    public readonly fallbackBaseUrl?: string;
+    public readonly fallbackCooldownMs: number;
+    public readonly timeout: number;
 
     public readonly auth = AuthenticationService;
     public readonly authentication = AuthenticationService;
@@ -84,9 +110,15 @@ export class Naze {
                 ? ((globalThis as any).process?.env?.NAZE_API_KEY as string | undefined)
                 : undefined;
         this.apiKey = config.apiKey || envKey;
-        this.baseUrl = config.baseUrl || 'https://naze.dev/api/v1';
+        this.baseUrl = normalizeBaseUrl(config.baseUrl || DEFAULT_BASE_URL);
+        this.fallbackBaseUrl = resolveFallbackBaseUrl(this.baseUrl, config.fallbackBaseUrl);
+        this.fallbackCooldownMs = config.fallbackCooldownMs ?? DEFAULT_FALLBACK_COOLDOWN_MS;
+        this.timeout = config.timeout ?? DEFAULT_TIMEOUT_MS;
 
         OpenAPI.BASE = this.baseUrl;
+        OpenAPI.FALLBACK_BASE = this.fallbackBaseUrl;
+        OpenAPI.FALLBACK_COOLDOWN_MS = this.fallbackCooldownMs;
+        OpenAPI.TIMEOUT = this.timeout;
 
         if (this.apiKey) {
             OpenAPI.TOKEN = this.apiKey;

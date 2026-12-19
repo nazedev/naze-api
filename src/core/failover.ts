@@ -1,0 +1,114 @@
+export const DEFAULT_BASE_URL = 'https://naze.dev/api/v1';
+export const DEFAULT_FALLBACK_BASE_URL = 'https://nazedev-api.hf.space';
+export const DEFAULT_FALLBACK_COOLDOWN_MS = 60_000;
+export const DEFAULT_TIMEOUT_MS = 30_000;
+
+/**
+ * Cloudflare origin/tunnel unreachable status codes (e.g., 530 = Error 1033 Argo Tunnel offline
+ * when home STB/Nginx loses power, 520-526 = Cloudflare origin unreachable/SSL/timeout).
+ */
+const CF_ORIGIN_ERROR_STATUSES = new Set([520, 521, 522, 523, 524, 525, 526, 530]);
+
+/**
+ * Gateway error status codes that trigger failover ONLY when the response is NOT JSON
+ * (i.e. Cloudflare/Nginx HTML error page rather than a structured Naze API backend JSON error).
+ */
+const GATEWAY_HTML_ERROR_STATUSES = new Set([502, 503, 504]);
+
+const DEFAULT_PRIMARY_BASES = new Set([
+    'https://naze.dev/api/v1',
+    'https://www.naze.dev/api/v1',
+]);
+
+const primaryUnhealthyUntilMap = new Map<string, number>();
+
+export function normalizeBaseUrl(url: string): string {
+    return url.trim().replace(/\/+$/, '');
+}
+
+export function isDefaultNazeBaseUrl(url: string): boolean {
+    return DEFAULT_PRIMARY_BASES.has(normalizeBaseUrl(url).toLowerCase());
+}
+
+export function resolveFallbackBaseUrl(
+    baseUrl: string,
+    fallbackBaseUrl?: string | null,
+): string | undefined {
+    const normalizedPrimary = normalizeBaseUrl(baseUrl);
+
+    // Explicit opt-out via null or empty string
+    if (fallbackBaseUrl === null || fallbackBaseUrl === '') {
+        return undefined;
+    }
+
+    if (typeof fallbackBaseUrl === 'string') {
+        const normalizedFallback = normalizeBaseUrl(fallbackBaseUrl);
+        if (!normalizedFallback || normalizedFallback === normalizedPrimary) {
+            return undefined;
+        }
+        return normalizedFallback;
+    }
+
+    // Default behavior: auto-enable HF Space fallback when using default naze.dev primary domain
+    if (isDefaultNazeBaseUrl(normalizedPrimary)) {
+        return DEFAULT_FALLBACK_BASE_URL;
+    }
+
+    return undefined;
+}
+
+export function shouldFailoverResponse(status: number, contentType?: string | null): boolean {
+    if (CF_ORIGIN_ERROR_STATUSES.has(status)) {
+        return true;
+    }
+    if (GATEWAY_HTML_ERROR_STATUSES.has(status)) {
+        const ct = (contentType || '').toLowerCase();
+        return !ct.includes('application/json');
+    }
+    return false;
+}
+
+function getStateKey(primaryBase: string, fallbackBase: string): string {
+    return `${normalizeBaseUrl(primaryBase)}|${normalizeBaseUrl(fallbackBase)}`;
+}
+
+export function getOrderedBaseUrls(primaryBase: string, fallbackBase?: string): string[] {
+    const primary = normalizeBaseUrl(primaryBase);
+    const fallback = fallbackBase ? normalizeBaseUrl(fallbackBase) : undefined;
+
+    if (!fallback || fallback === primary) {
+        return [primary];
+    }
+
+    const key = getStateKey(primary, fallback);
+    const unhealthyUntil = primaryUnhealthyUntilMap.get(key) ?? 0;
+
+    if (Date.now() < unhealthyUntil) {
+        // Primary recently failed (e.g., home STB/Nginx outage) -> route straight to fallback,
+        // keeping primary as secondary safety net in case fallback itself errors.
+        return [fallback, primary];
+    }
+
+    return [primary, fallback];
+}
+
+export function markPrimaryUnhealthy(
+    primaryBase: string,
+    fallbackBase: string,
+    cooldownMs: number = DEFAULT_FALLBACK_COOLDOWN_MS,
+): void {
+    const key = getStateKey(primaryBase, fallbackBase);
+    const safeCooldown = Number.isFinite(cooldownMs) && cooldownMs > 0 ? cooldownMs : 0;
+    if (safeCooldown > 0) {
+        primaryUnhealthyUntilMap.set(key, Date.now() + safeCooldown);
+    }
+}
+
+export function markPrimaryHealthy(primaryBase: string, fallbackBase: string): void {
+    const key = getStateKey(primaryBase, fallbackBase);
+    primaryUnhealthyUntilMap.delete(key);
+}
+
+export function resetFailoverState(): void {
+    primaryUnhealthyUntilMap.clear();
+}

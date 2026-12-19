@@ -7,6 +7,15 @@ import type { ApiResult } from './ApiResult';
 import { CancelablePromise } from './CancelablePromise';
 import type { OnCancel } from './CancelablePromise';
 import type { OpenAPIConfig } from './OpenAPI';
+import {
+    DEFAULT_FALLBACK_COOLDOWN_MS,
+    DEFAULT_TIMEOUT_MS,
+    getOrderedBaseUrls,
+    markPrimaryHealthy,
+    markPrimaryUnhealthy,
+    normalizeBaseUrl,
+    shouldFailoverResponse,
+} from './failover';
 
 const isDefined = <T>(value: T | null | undefined): value is Exclude<T, null | undefined> => {
     return value !== undefined && value !== null;
@@ -80,7 +89,7 @@ const getQueryString = (params: Record<string, any>): string => {
     return '';
 };
 
-const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
+const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions, baseOverride?: string): string => {
     const encoder = config.ENCODE_PATH || encodeURI;
 
     const path = options.url
@@ -92,7 +101,8 @@ const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
             return substring;
         });
 
-    const url = `${config.BASE}${path}`;
+    const base = normalizeBaseUrl(baseOverride ?? config.BASE);
+    const url = `${base}${path}`;
     if (options.query) {
         return `${url}${getQueryString(options.query)}`;
     }
@@ -213,7 +223,22 @@ export const sendRequest = async (
 
     onCancel(() => controller.abort());
 
-    return await fetch(url, request);
+    const timeoutMs = config.TIMEOUT ?? DEFAULT_TIMEOUT_MS;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+        timer = setTimeout(() => controller.abort(), timeoutMs);
+        if (typeof (timer as any)?.unref === 'function') {
+            (timer as any).unref();
+        }
+    }
+
+    try {
+        return await fetch(url, request);
+    } finally {
+        if (timer !== undefined) {
+            clearTimeout(timer);
+        }
+    }
 };
 
 const getResponseHeader = (response: Response, responseHeader?: string): string | undefined => {
@@ -277,21 +302,94 @@ const catchErrorCodes = (options: ApiRequestOptions, result: ApiResult): void =>
 export const request = <T>(config: OpenAPIConfig, options: ApiRequestOptions): CancelablePromise<T> => {
     return new CancelablePromise(async (resolve, reject, onCancel) => {
         try {
-            const url = getUrl(config, options);
-            const formData = getFormData(options);
-            const body = getRequestBody(options);
+            const primaryBase = normalizeBaseUrl(config.BASE);
+            const fallbackBase = config.FALLBACK_BASE
+                ? normalizeBaseUrl(config.FALLBACK_BASE)
+                : undefined;
+            const candidates = getOrderedBaseUrls(primaryBase, fallbackBase);
+            const cooldownMs = config.FALLBACK_COOLDOWN_MS ?? DEFAULT_FALLBACK_COOLDOWN_MS;
             const headers = await getHeaders(config, options);
 
+            if (onCancel.isCancelled) {
+                return;
+            }
+
+            let finalResponse: Response | undefined;
+            let finalUrl = getUrl(config, options, candidates[0]);
+            let lastError: unknown;
+
+            for (let i = 0; i < candidates.length; i++) {
+                if (onCancel.isCancelled) {
+                    return;
+                }
+
+                const candidateBase = candidates[i];
+                const isLastCandidate = i === candidates.length - 1;
+                const attemptUrl = getUrl(config, options, candidateBase);
+                const formData = getFormData(options);
+                const body = getRequestBody(options);
+
+                try {
+                    const response = await sendRequest(
+                        config,
+                        options,
+                        attemptUrl,
+                        body,
+                        formData,
+                        headers,
+                        onCancel,
+                    );
+
+                    const contentType = response.headers.get('Content-Type');
+                    if (!isLastCandidate && shouldFailoverResponse(response.status, contentType)) {
+                        try {
+                            await response.body?.cancel?.();
+                        } catch {
+                            // Ignore body drain errors during failover
+                        }
+                        continue;
+                    }
+
+                    // Update sticky failover state based on which origin answered
+                    if (fallbackBase) {
+                        if (candidateBase === primaryBase) {
+                            markPrimaryHealthy(primaryBase, fallbackBase);
+                        } else if (
+                            candidateBase === fallbackBase &&
+                            candidates[0] === primaryBase &&
+                            !shouldFailoverResponse(response.status, contentType)
+                        ) {
+                            markPrimaryUnhealthy(primaryBase, fallbackBase, cooldownMs);
+                        }
+                    }
+
+                    finalResponse = response;
+                    finalUrl = attemptUrl;
+                    break;
+                } catch (err) {
+                    if (onCancel.isCancelled) {
+                        return;
+                    }
+                    lastError = err;
+                    if (!isLastCandidate) {
+                        continue;
+                    }
+                }
+            }
+
+            if (!finalResponse) {
+                throw lastError ?? new Error('Network request failed');
+            }
+
             if (!onCancel.isCancelled) {
-                const response = await sendRequest(config, options, url, body, formData, headers, onCancel);
-                const responseBody = await getResponseBody(response);
-                const responseHeader = getResponseHeader(response, options.responseHeader);
+                const responseBody = await getResponseBody(finalResponse);
+                const responseHeader = getResponseHeader(finalResponse, options.responseHeader);
 
                 const result: ApiResult = {
-                    url,
-                    ok: response.ok,
-                    status: response.status,
-                    statusText: response.statusText,
+                    url: finalUrl,
+                    ok: finalResponse.ok,
+                    status: finalResponse.status,
+                    statusText: finalResponse.statusText,
                     body: responseHeader ?? responseBody,
                 };
 
