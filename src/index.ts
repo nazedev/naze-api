@@ -1,10 +1,37 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-export { ApiError } from './core/ApiError';
+export {
+    ApiError,
+    NazeApiError,
+    NazeError,
+    NazeConnectionError,
+    NazeTimeoutError,
+} from './core/ApiError';
+export type { NazeErrorDetail } from './core/ApiError';
 export { CancelablePromise, CancelError } from './core/CancelablePromise';
 export { OpenAPI } from './core/OpenAPI';
 export type { OpenAPIConfig } from './core/OpenAPI';
+export type { ApiRequestOptions } from './core/ApiRequestOptions';
+export type { ApiResult } from './core/ApiResult';
+
+export {
+    createMediaFile,
+    fromFile,
+    detectMediaType,
+    isNazeMedia,
+    isNazeMediaFile,
+    isBinaryInput,
+    bytesToBase64,
+    base64ToBytes,
+} from './core/media';
+export type {
+    DetectedMediaType,
+    NazeMedia,
+    NazeMediaFile,
+    NazeMediaInput,
+    NazeMediaMetadata,
+} from './core/media';
 
 export type { ErrorResponse } from './models/ErrorResponse';
 export type { FeatureUnavailableResponse } from './models/FeatureUnavailableResponse';
@@ -43,7 +70,7 @@ export { UploadService } from './services/UploadService';
 export { WeatherService } from './services/WeatherService';
 
 export { Naze, default } from './Naze';
-export type { NazeConfig } from './Naze';
+export type { NazeConfig, UploadServiceName } from './Naze';
 export {
     DEFAULT_BASE_URL,
     DEFAULT_FALLBACK_BASE_URL,
