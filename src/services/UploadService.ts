@@ -6,12 +6,13 @@ import type { SuccessResponse } from '../models/SuccessResponse';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
+import type { NazeMediaInput } from '../core/media';
 
 export class UploadService {
 
     /**
      * Tmpfile File Storage Uploader
-     * Upload file content, base64 data, or remote URL to tmpfile.link temporary Cloudflare R2 storage up to 100MB.
+     * Upload file content, base64 data, or remote URL to tmpfile.link temporary Cloudflare R2 storage up to 20MB.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -37,7 +38,7 @@ filename?: string,
 
     /**
      * Tmpfile File Storage Uploader
-     * Upload file content, base64 data, or remote URL to tmpfile.link temporary Cloudflare R2 storage up to 100MB.
+     * Upload file content, base64 data, or remote URL to tmpfile.link temporary Cloudflare R2 storage up to 20MB.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -71,7 +72,7 @@ filename?: string,
 formData,
 }: {
 formData: {
-file?: Blob;
+file?: NazeMediaInput;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -94,7 +95,7 @@ formData,
 }: {
 service: 'uguuse' | 'quax' | 'tmpfiles' | 'imgbb' | 'github' | 'aceimg' | 'shz' | 'kappa' | 'pone' | 'leopard' | 'uploadee' | 'top4top',
 formData: {
-file?: Blob;
+file?: NazeMediaInput;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
