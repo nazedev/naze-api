@@ -1549,7 +1549,7 @@ target: string,
 
     /**
      * IP Info & Trace
-     * Get caller IP address and network details via Cloudflare trace.
+     * Get server IP address and network details via Cloudflare trace.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1562,7 +1562,7 @@ target: string,
 
     /**
      * My Public IP
-     * Get the caller public IP address.
+     * Get the server public IP address.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1613,6 +1613,54 @@ form: string,
             query: {
                 'form': form,
             },
+        });
+    }
+
+    /**
+     * Kua.lat URL Shortener
+     * Shorten any valid HTTP/HTTPS URL using the Kua.lat shortening service.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static kualat({
+url,
+}: {
+/** Target URL to shorten **/
+url: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/tools/kualat',
+            query: {
+                'url': url,
+            },
+        });
+    }
+
+    /**
+     * Kua.lat URL Shortener
+     * Shorten any valid HTTP/HTTPS URL using the Kua.lat shortening service.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postKualat({
+url,
+requestBody,
+}: {
+/** Target URL to shorten **/
+url: string,
+requestBody?: {
+url?: string;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/tools/kualat',
+            query: {
+                'url': url,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
         });
     }
 
@@ -2179,7 +2227,7 @@ url: string,
 
     /**
      * Name Prediction
-     * Predict age, gender, and nationality from a first name using Agify, Genderize, and Nationalize APIs with deterministic fallback.
+     * Predict age, gender, and nationality from a first name using Agify, Genderize, and Nationalize APIs.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -2626,7 +2674,7 @@ url: string,
 
     /**
      * Predict Age by Name
-     * Predict the age of a person based on their name using the Agify API with deterministic fallback.
+     * Predict the age of a person based on their name using the Agify API.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -2646,7 +2694,7 @@ name: string,
 
     /**
      * Predict Gender by Name
-     * Predict a person's gender and probability based on their first name with deterministic fallback.
+     * Predict a person's gender and probability based on their first name.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -2666,7 +2714,7 @@ name: string,
 
     /**
      * Predict Nationality by Name
-     * Predict a person's nationality (country code) and probability based on their first name with deterministic fallback.
+     * Predict a person's nationality (country code) and probability based on their first name.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -3426,7 +3474,7 @@ password: string,
 
     /**
      * URL Shortener
-     * Shorten a long URL using CleanURI / TinyURL APIs.
+     * Shorten a long URL using the CleanURI API.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -3712,6 +3760,164 @@ nopel: string,
             url: '/tools/tagihan-pln',
             query: {
                 'nopel': nopel,
+            },
+        });
+    }
+
+    /**
+     * TempMail.ing - Create Disposable Email
+     * Generate a temporary disposable email address on TempMail.ing with selectable expiration duration (5, 10, 15, 20, 30, or 60 minutes).
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static tempmailIngCreate({
+duration = 10,
+}: {
+/** Mailbox lifetime in minutes (5, 10, 15, 20, 30, or 60; default: 10) **/
+duration?: 5 | 10 | 15 | 20 | 30 | 60,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/tools/tempmail-ing/create',
+            query: {
+                'duration': duration,
+            },
+        });
+    }
+
+    /**
+     * TempMail.ing - Create Disposable Email
+     * Generate a temporary disposable email address on TempMail.ing with selectable expiration duration (5, 10, 15, 20, 30, or 60 minutes).
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postTempmailIngCreate({
+duration = 10,
+}: {
+/** Mailbox lifetime in minutes (5, 10, 15, 20, 30, or 60; default: 10) **/
+duration?: 5 | 10 | 15 | 20 | 30 | 60,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/tools/tempmail-ing/create',
+            query: {
+                'duration': duration,
+            },
+        });
+    }
+
+    /**
+     * TempMail.ing - List Inbox Messages
+     * List all received emails in a TempMail.ing temporary mailbox.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static tempmailIngInbox({
+email,
+}: {
+/** Temporary email address from /tools/tempmail-ing/create **/
+email: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/tools/tempmail-ing/inbox',
+            query: {
+                'email': email,
+            },
+        });
+    }
+
+    /**
+     * TempMail.ing - Read Specific Message
+     * Read the full plain-text and HTML body of a specific message in a TempMail.ing mailbox by message ID or 1-based index.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static tempmailIngMessage({
+email,
+id,
+}: {
+email: string,
+/** Message ID or 1-based inbox index **/
+id: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/tools/tempmail-ing/message',
+            query: {
+                'email': email,
+                'id': id,
+            },
+        });
+    }
+
+    /**
+     * Temp-Mail.io - Create Disposable Email
+     * Generate a new disposable email address on Temp-Mail.io along with its mailbox token.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static tempmailIoCreate({
+minLength = 10,
+maxLength = 10,
+}: {
+/** Minimum local-part length (5-20, default: 10) **/
+minLength?: number,
+/** Maximum local-part length (5-20, default: 10) **/
+maxLength?: number,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/tools/tempmail-io/create',
+            query: {
+                'min_length': minLength,
+                'max_length': maxLength,
+            },
+        });
+    }
+
+    /**
+     * Temp-Mail.io - Create Disposable Email
+     * Generate a new disposable email address on Temp-Mail.io along with its mailbox token.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postTempmailIoCreate({
+minLength = 10,
+maxLength = 10,
+}: {
+/** Minimum local-part length (5-20, default: 10) **/
+minLength?: number,
+/** Maximum local-part length (5-20, default: 10) **/
+maxLength?: number,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/tools/tempmail-io/create',
+            query: {
+                'min_length': minLength,
+                'max_length': maxLength,
+            },
+        });
+    }
+
+    /**
+     * Temp-Mail.io - Check Inbox Messages
+     * Retrieve incoming messages (including automatic 4-8 digit OTP extraction) for a Temp-Mail.io disposable email address.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static tempmailIoInbox({
+email,
+}: {
+/** Disposable email address generated by /tools/tempmail-io/create **/
+email: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/tools/tempmail-io/inbox',
+            query: {
+                'email': email,
             },
         });
     }
@@ -4225,7 +4431,7 @@ utc2: string,
     public static timeWorld({
 timezone,
 }: {
-timezone: string,
+timezone?: string,
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
             method: 'GET',
@@ -4238,7 +4444,7 @@ timezone: string,
 
     /**
      * To pdf (all)
-     * This highly versatile document generation endpoint rapidly converts a variety of input formats—ranging from rich HTML content and raw text to digital images—into professionally formatted, fully standardized PDF documents. By ensuring absolute layout consistency and accurate typography rendering, it provides an invaluable service for automated invoice generation, dynamic reporting, and digital archiving systems. Engineered to handle large-scale document production with minimal overhead, this robust API delivers pristine, print-ready PDF files instantly, streamlining administrative workflows and significantly enhancing enterprise document management capabilities.
+     * Convert 1-20 JPEG or PNG URLs to a PDF in order. All pages must succeed.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -4261,7 +4467,7 @@ url?: string,
 
     /**
      * To pdf (all)
-     * This highly versatile document generation endpoint rapidly converts a variety of input formats—ranging from rich HTML content and raw text to digital images—into professionally formatted, fully standardized PDF documents. By ensuring absolute layout consistency and accurate typography rendering, it provides an invaluable service for automated invoice generation, dynamic reporting, and digital archiving systems. Engineered to handle large-scale document production with minimal overhead, this robust API delivers pristine, print-ready PDF files instantly, streamlining administrative workflows and significantly enhancing enterprise document management capabilities.
+     * Convert 1-20 JPEG or PNG URLs to a PDF in order. All pages must succeed.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -4347,7 +4553,7 @@ lang: string,
 
     /**
      * Tts (all)
-     * This highly versatile Text-to-Speech (TTS) endpoint converts standard written text into highly articulate, natural-sounding audio streams across various languages and voice profiles. Utilizing sophisticated vocal synthesis technologies, it accurately captures correct pronunciations, dynamic intonations, and natural pacing. This robust API is critically important for developing accessible applications for the visually impaired, creating interactive voice response systems, and producing automated multimedia voiceovers. Designed for real-time processing and exceptional audio clarity, it enables developers to seamlessly integrate rich, engaging auditory experiences into modern digital platforms.
+     * Generate Indonesian MP3 speech for up to 1000 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -4367,7 +4573,7 @@ text?: string,
 
     /**
      * Tts (all)
-     * This highly versatile Text-to-Speech (TTS) endpoint converts standard written text into highly articulate, natural-sounding audio streams across various languages and voice profiles. Utilizing sophisticated vocal synthesis technologies, it accurately captures correct pronunciations, dynamic intonations, and natural pacing. This robust API is critically important for developing accessible applications for the visually impaired, creating interactive voice response systems, and producing automated multimedia voiceovers. Designed for real-time processing and exceptional audio clarity, it enables developers to seamlessly integrate rich, engaging auditory experiences into modern digital platforms.
+     * Generate Indonesian MP3 speech for up to 1000 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -4387,7 +4593,7 @@ text?: string,
 
     /**
      * Text to speech google
-     * This premium audio generation endpoint seamlessly leverages Google's cutting-edge Text-to-Speech infrastructure to synthesize highly realistic, studio-quality voice audio from plain text. By tapping into advanced WaveNet technology, it delivers incredibly lifelike vocal performances characterized by natural inflections and superior clarity. This API is the ultimate solution for high-end digital assistants, professional automated announcements, and premium audiobook generation. Engineered for maximum reliability and rapid execution, it allows developers to effortlessly deploy world-class, multi-lingual auditory features that dramatically elevate the overall digital user experience.
+     * Generate Indonesian MP3 speech for up to 1000 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -4619,7 +4825,7 @@ plate: string,
 
     /**
      * Generate virtual credit card
-     * This highly specialized financial utility endpoint dynamically generates simulated Virtual Credit Card (VCC) details, including validly formatted card numbers, expiration dates, and security codes based on industry-standard BIN algorithms. It is strictly designed for safe, closed-loop testing environments, enabling developers to rigorously validate payment gateways, e-commerce checkout flows, and financial verification logic without ever risking real financial assets. Built for rapid, secure, and compliant data generation, this robust API ensures that testing procedures are comprehensively thorough, highly realistic, and completely isolated from live production transactions.
+     * Test data only. Not valid payment credentials. This highly specialized financial utility endpoint dynamically generates simulated Virtual Credit Card (VCC) details, including validly formatted card numbers, expiration dates, and security codes based on industry-standard BIN algorithms. It is strictly designed for safe, closed-loop testing environments, enabling developers to rigorously validate payment gateways, e-commerce checkout flows, and financial verification logic without ever risking real financial assets. Built for rapid, secure, and compliant data generation, this robust API ensures that testing procedures are comprehensively thorough, highly realistic, and completely isolated from live production transactions.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
