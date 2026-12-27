@@ -6,48 +6,9 @@ import type { SuccessResponse } from '../models/SuccessResponse';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
+import type { NazeMediaInput } from '../core/media';
 
 export class AiService {
-
-    /**
-     * Detect AI-generated image content and models
-     * Analyzes an image URL to determine whether it is AI generated or human created using HiveDetect models.
-     * @returns SuccessResponse Successful response
-     * @throws ApiError
-     */
-    public static aiDetector({
-url,
-}: {
-url: string,
-}): CancelablePromise<SuccessResponse> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/ai/ai/detector',
-            query: {
-                'url': url,
-            },
-        });
-    }
-
-    /**
-     * Detect AI-generated image content and models
-     * Analyzes an image URL to determine whether it is AI generated or human created using HiveDetect models.
-     * @returns SuccessResponse Successful response
-     * @throws ApiError
-     */
-    public static postAiDetector({
-url,
-}: {
-url: string,
-}): CancelablePromise<SuccessResponse> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/ai/ai/detector',
-            query: {
-                'url': url,
-            },
-        });
-    }
 
     /**
      * AI Art Generator - Image
@@ -92,8 +53,8 @@ modelId?: string,
 ratio?: string,
 requestBody?: {
 prompt?: string;
-modelId?: string;
-ratio?: string;
+modelId?: 'dream_shape_lighting' | 'juggernaut_lighting' | 'redcraft_illustrious' | 'ilustreal_illustrious' | 'babes_illustrious' | 'raemu_lighting' | 'wai_Illustrious' | 'illustrij_Illustrious' | 'prefect_illustrious' | 'goddess_illustrious' | 'perfectdeliberate_illustrious' | 'guofeng_sdxl' | 'disney_cartoon_sdxl' | 'samaritan_sdxl' | 'prefectious_illustrious' | 'realvis_lighting' | 'flux2_klein_fast' | 'flux2_klein' | 'redzimage_zimg';
+ratio?: '1:1' | '9:16' | '16:9' | '3:4' | '4:3' | '2:3' | '3:2';
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -152,8 +113,8 @@ workType?: 'text2video_wan' | 'image2video_wan' | 'text2video_hunyuan' | 'image2
 videoDuration?: number,
 requestBody?: {
 prompt?: string;
-workType?: string;
-videoDuration?: number;
+workType?: 'text2video_wan' | 'image2video_wan' | 'text2video_hunyuan' | 'image2video_hunyuan' | 'text2video_ltx2' | 'image2video_ltx2';
+videoDuration?: 5 | 10 | 20;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -287,6 +248,675 @@ prompt: string,
             url: '/ai/ailyrics',
             query: {
                 'prompt': prompt,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - Photo to Anime & AI Art Style (648+ Styles)
+     * Transform a photo into stylized anime, 3D, Miyazaki, watercolor, comic, chibi, clay, and 648+ other AI art styles (see /ai/aimorph/styles). Returns 4 variations in JSON or the primary image binary when raw=true.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorph({
+image,
+style = '3d',
+strength = 50,
+gender = 'female',
+ratio = '99',
+raw = false,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Style ID from /ai/aimorph/styles (default: '3d', e.g. '3d', 'Miyazaki', 'chibi', 'Ghiblipro', 'cyberpunk') **/
+style?: string,
+/** Transformation strength from 0 to 100 (default: 50) **/
+strength?: number,
+/** Subject gender hint: female or male (default: female) **/
+gender?: 'female' | 'male',
+/** Output aspect ratio preset (default: 99 = auto/original) **/
+ratio?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph',
+            query: {
+                'image': image,
+                'style': style,
+                'strength': strength,
+                'gender': gender,
+                'ratio': ratio,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - Photo to Anime & AI Art Style (648+ Styles)
+     * Transform a photo into stylized anime, 3D, Miyazaki, watercolor, comic, chibi, clay, and 648+ other AI art styles (see /ai/aimorph/styles). Returns 4 variations in JSON or the primary image binary when raw=true.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorph({
+image,
+style = '3d',
+strength = 50,
+gender = 'female',
+ratio = '99',
+raw = false,
+formData,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Style ID from /ai/aimorph/styles (default: '3d', e.g. '3d', 'Miyazaki', 'chibi', 'Ghiblipro', 'cyberpunk') **/
+style?: string,
+/** Transformation strength from 0 to 100 (default: 50) **/
+strength?: number,
+/** Subject gender hint: female or male (default: female) **/
+gender?: 'female' | 'male',
+/** Output aspect ratio preset (default: 99 = auto/original) **/
+ratio?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+formData?: {
+/**
+ * Photo file to process
+ */
+image?: NazeMediaInput;
+style?: string;
+strength?: number;
+gender?: 'female' | 'male';
+ratio?: string;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph',
+            query: {
+                'image': image,
+                'style': style,
+                'strength': strength,
+                'gender': gender,
+                'ratio': ratio,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Morph - Prompt-Based Photo Editor (Chat Edit)
+     * Edit an image using natural language instructions (e.g. 'add sunglasses', 'change background to cyberpunk city').
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphChatEdit({
+prompt,
+image,
+styleName,
+model = '2',
+raw = false,
+}: {
+/** Editing instruction prompt **/
+prompt: string,
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Optional preset style_name from /ai/aimorph/chat-presets **/
+styleName?: string,
+/** Upstream chat edit model ID (default: '2') **/
+model?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/chat-edit',
+            query: {
+                'image': image,
+                'prompt': prompt,
+                'style_name': styleName,
+                'model': model,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - Prompt-Based Photo Editor (Chat Edit)
+     * Edit an image using natural language instructions (e.g. 'add sunglasses', 'change background to cyberpunk city').
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorphChatEdit({
+prompt,
+image,
+styleName,
+model = '2',
+raw = false,
+formData,
+}: {
+/** Editing instruction prompt **/
+prompt: string,
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Optional preset style_name from /ai/aimorph/chat-presets **/
+styleName?: string,
+/** Upstream chat edit model ID (default: '2') **/
+model?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+formData?: {
+/**
+ * Photo file to process
+ */
+image?: NazeMediaInput;
+prompt?: string;
+style_name?: string;
+model?: string;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph/chat-edit',
+            query: {
+                'image': image,
+                'prompt': prompt,
+                'style_name': styleName,
+                'model': model,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Morph - List Chat Edit Presets
+     * Fetch preset prompts and style names supported by /ai/aimorph/chat-edit.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphChatPresets(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/chat-presets',
+        });
+    }
+
+    /**
+     * AI Morph - AI Photo Enhancer HD
+     * Enhance and upscale photo clarity/details using AI Morph HD Enhancer.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphEnhance({
+image,
+raw = false,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/enhance',
+            query: {
+                'image': image,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - AI Photo Enhancer HD
+     * Enhance and upscale photo clarity/details using AI Morph HD Enhancer.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorphEnhance({
+image,
+raw = false,
+formData,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+formData?: {
+/**
+ * Photo file to process
+ */
+image?: NazeMediaInput;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph/enhance',
+            query: {
+                'image': image,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Morph - AI Mask Inpainting
+     * Fill/restore masked areas of an image. Requires both 'image' and 'mask' (white region = area to inpaint), accepted via URLs, base64 data URIs, or multipart/form-data file uploads.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphInpaint({
+image,
+mask,
+raw = false,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Mask image URL or base64 data URI (white area = region to fill). Can also be uploaded as 'mask' in multipart/form-data or JSON base64. **/
+mask?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/inpaint',
+            query: {
+                'image': image,
+                'mask': mask,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - AI Mask Inpainting
+     * Fill/restore masked areas of an image. Requires both 'image' and 'mask' (white region = area to inpaint), accepted via URLs, base64 data URIs, or multipart/form-data file uploads.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorphInpaint({
+image,
+mask,
+raw = false,
+formData,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Mask image URL or base64 data URI (white area = region to fill). Can also be uploaded as 'mask' in multipart/form-data or JSON base64. **/
+mask?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+formData?: {
+image?: NazeMediaInput;
+mask?: NazeMediaInput;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph/inpaint',
+            query: {
+                'image': image,
+                'mask': mask,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Morph - AI Object Removal / Eraser
+     * Automatically detect and erase unwanted objects/background elements from an image.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphRemove({
+image,
+raw = false,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/remove',
+            query: {
+                'image': image,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - AI Object Removal / Eraser
+     * Automatically detect and erase unwanted objects/background elements from an image.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorphRemove({
+image,
+raw = false,
+formData,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+formData?: {
+/**
+ * Photo file to process
+ */
+image?: NazeMediaInput;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph/remove',
+            query: {
+                'image': image,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Morph - Facial Expression Retake
+     * Modify the facial expression in a portrait photo (Calm, Smile, Surprise, Sad, Funny).
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphRetake({
+image,
+expression = 'Calm',
+count = 1,
+raw = false,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Target facial expression: Calm, Smile, Surprise, Sad, or Funny (default: Calm) **/
+expression?: 'Calm' | 'Smile' | 'Surprise' | 'Sad' | 'Funny',
+/** Number of output variations (1-4, default: 1) **/
+count?: number,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/retake',
+            query: {
+                'image': image,
+                'expression': expression,
+                'count': count,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - Facial Expression Retake
+     * Modify the facial expression in a portrait photo (Calm, Smile, Surprise, Sad, Funny).
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorphRetake({
+image,
+expression = 'Calm',
+count = 1,
+raw = false,
+formData,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Target facial expression: Calm, Smile, Surprise, Sad, or Funny (default: Calm) **/
+expression?: 'Calm' | 'Smile' | 'Surprise' | 'Sad' | 'Funny',
+/** Number of output variations (1-4, default: 1) **/
+count?: number,
+/** If true, returns the generated image directly as binary bytes instead of JSON. **/
+raw?: boolean,
+formData?: {
+/**
+ * Photo file to process
+ */
+image?: NazeMediaInput;
+expression?: 'Calm' | 'Smile' | 'Surprise' | 'Sad' | 'Funny';
+count?: number;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph/retake',
+            query: {
+                'image': image,
+                'expression': expression,
+                'count': count,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Morph - List Photo Art Styles (648+ Styles)
+     * Fetch the complete live catalog of AI Morph photo-to-anime and AI art style IDs.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphStyles(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/styles',
+        });
+    }
+
+    /**
+     * AI Morph - Stylized Photo to Video (178+ Styles)
+     * Submit a photo with a preset video style (see /ai/aimorph/video-styles). Returns task_id immediately by default (use /ai/aimorph/video/status to poll), or set wait=true to poll until ready.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphVideo({
+image,
+style = 'With Snowman',
+gender = 'female',
+wait = false,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Video style name from /ai/aimorph/video-styles (default: 'With Snowman') **/
+style?: string,
+/** Subject gender hint: female or male (default: female) **/
+gender?: 'female' | 'male',
+/** If true, waits and polls upstream until video finishes. Default false returns task_id immediately. **/
+wait?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/video',
+            query: {
+                'image': image,
+                'style': style,
+                'gender': gender,
+                'wait': wait,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - Stylized Photo to Video (178+ Styles)
+     * Submit a photo with a preset video style (see /ai/aimorph/video-styles). Returns task_id immediately by default (use /ai/aimorph/video/status to poll), or set wait=true to poll until ready.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorphVideo({
+image,
+style = 'With Snowman',
+gender = 'female',
+wait = false,
+formData,
+}: {
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Video style name from /ai/aimorph/video-styles (default: 'With Snowman') **/
+style?: string,
+/** Subject gender hint: female or male (default: female) **/
+gender?: 'female' | 'male',
+/** If true, waits and polls upstream until video finishes. Default false returns task_id immediately. **/
+wait?: boolean,
+formData?: {
+image?: NazeMediaInput;
+style?: string;
+gender?: 'female' | 'male';
+wait?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph/video',
+            query: {
+                'image': image,
+                'style': style,
+                'gender': gender,
+                'wait': wait,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Morph - Custom Prompt Photo to Video
+     * Submit a photo and custom text prompt to generate an AI animated video. Returns task_id immediately by default (use /ai/aimorph/video/status to poll), or set wait=true to poll until ready.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphVideoCustom({
+prompt,
+image,
+wait = false,
+}: {
+/** Motion/animation prompt describing the desired video **/
+prompt: string,
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** If true, waits and polls upstream until video finishes (may take 1-3 minutes). Default false returns task_id immediately. **/
+wait?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/video-custom',
+            query: {
+                'image': image,
+                'prompt': prompt,
+                'wait': wait,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - Custom Prompt Photo to Video
+     * Submit a photo and custom text prompt to generate an AI animated video. Returns task_id immediately by default (use /ai/aimorph/video/status to poll), or set wait=true to poll until ready.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorphVideoCustom({
+prompt,
+image,
+wait = false,
+formData,
+}: {
+/** Motion/animation prompt describing the desired video **/
+prompt: string,
+/** Image URL (or alias 'url'). Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** If true, waits and polls upstream until video finishes (may take 1-3 minutes). Default false returns task_id immediately. **/
+wait?: boolean,
+formData?: {
+image?: NazeMediaInput;
+prompt?: string;
+wait?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph/video-custom',
+            query: {
+                'image': image,
+                'prompt': prompt,
+                'wait': wait,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Morph - List Video Styles (178+ Styles)
+     * Fetch the complete live catalog of AI Morph photo-to-video style names.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphVideoStyles(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/video-styles',
+        });
+    }
+
+    /**
+     * AI Morph - Query Video Generation Status
+     * Check the processing status and retrieve the final video output for a task_id returned by /ai/aimorph/video or /ai/aimorph/video-custom.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static aimorphVideoStatus({
+taskId,
+}: {
+/** Video generation task ID **/
+taskId: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/aimorph/video/status',
+            query: {
+                'task_id': taskId,
+            },
+        });
+    }
+
+    /**
+     * AI Morph - Query Video Generation Status
+     * Check the processing status and retrieve the final video output for a task_id returned by /ai/aimorph/video or /ai/aimorph/video-custom.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postAimorphVideoStatus({
+taskId,
+}: {
+/** Video generation task ID **/
+taskId: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/aimorph/video/status',
+            query: {
+                'task_id': taskId,
             },
         });
     }
@@ -1723,6 +2353,181 @@ query: string,
     }
 
     /**
+     * Detect AI-generated image content and models
+     * Analyzes an image URL to determine whether it is AI generated or human created using HiveDetect models.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static detector({
+url,
+}: {
+url: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/detector',
+            query: {
+                'url': url,
+            },
+        });
+    }
+
+    /**
+     * Detect AI-generated image content and models
+     * Analyzes an image URL to determine whether it is AI generated or human created using HiveDetect models.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postDetector({
+url,
+}: {
+url: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/detector',
+            query: {
+                'url': url,
+            },
+        });
+    }
+
+    /**
+     * DocsBot AI - Structured Answer Generator
+     * Generate structured AI answers with configurable tone, answer length, and output format via DocsBot AI.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static docsbotText({
+prompt,
+context,
+tone = 'Neutral Expert',
+answerLength = 'Quick Snapshot',
+formatPreference = 'Guided Paragraphs',
+}: {
+/** Question or prompt text **/
+prompt: string,
+/** Optional background context **/
+context?: string,
+tone?: 'Neutral Expert' | 'Academic Researcher' | 'Friendly Guide' | 'Persuasive Pitch' | 'Support Hero' | 'Technical Mentor',
+answerLength?: 'Quick Snapshot' | 'Balanced Breakdown' | 'Deep Dive',
+formatPreference?: 'Guided Paragraphs' | 'Bullet Answers' | 'Step-by-Step Playbook',
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/docsbot/text',
+            query: {
+                'prompt': prompt,
+                'context': context,
+                'tone': tone,
+                'answerLength': answerLength,
+                'formatPreference': formatPreference,
+            },
+        });
+    }
+
+    /**
+     * DocsBot AI - Structured Answer Generator
+     * Generate structured AI answers with configurable tone, answer length, and output format via DocsBot AI.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postDocsbotText({
+prompt,
+context,
+tone = 'Neutral Expert',
+answerLength = 'Quick Snapshot',
+formatPreference = 'Guided Paragraphs',
+requestBody,
+}: {
+/** Question or prompt text **/
+prompt: string,
+/** Optional background context **/
+context?: string,
+tone?: 'Neutral Expert' | 'Academic Researcher' | 'Friendly Guide' | 'Persuasive Pitch' | 'Support Hero' | 'Technical Mentor',
+answerLength?: 'Quick Snapshot' | 'Balanced Breakdown' | 'Deep Dive',
+formatPreference?: 'Guided Paragraphs' | 'Bullet Answers' | 'Step-by-Step Playbook',
+requestBody?: {
+prompt?: string;
+context?: string;
+tone?: 'Neutral Expert' | 'Academic Researcher' | 'Friendly Guide' | 'Persuasive Pitch' | 'Support Hero' | 'Technical Mentor';
+answerLength?: 'Quick Snapshot' | 'Balanced Breakdown' | 'Deep Dive';
+formatPreference?: 'Guided Paragraphs' | 'Bullet Answers' | 'Step-by-Step Playbook';
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/docsbot/text',
+            query: {
+                'prompt': prompt,
+                'context': context,
+                'tone': tone,
+                'answerLength': answerLength,
+                'formatPreference': formatPreference,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+
+    /**
+     * DocsBot AI - YouTube Summarizer, Transcript & Chapters
+     * Generate an AI summary, transcript, or chapter breakdown for any YouTube video URL via DocsBot AI.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static docsbotYoutube({
+url,
+type = 'summary',
+}: {
+/** YouTube video URL or 11-character video ID **/
+url: string,
+/** Output type: summary, transcript, or chapters **/
+type?: 'summary' | 'transcript' | 'chapters',
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/docsbot/youtube',
+            query: {
+                'url': url,
+                'type': type,
+            },
+        });
+    }
+
+    /**
+     * DocsBot AI - YouTube Summarizer, Transcript & Chapters
+     * Generate an AI summary, transcript, or chapter breakdown for any YouTube video URL via DocsBot AI.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postDocsbotYoutube({
+url,
+type = 'summary',
+requestBody,
+}: {
+/** YouTube video URL or 11-character video ID **/
+url: string,
+/** Output type: summary, transcript, or chapters **/
+type?: 'summary' | 'transcript' | 'chapters',
+requestBody?: {
+url?: string;
+type?: 'summary' | 'transcript' | 'chapters';
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/docsbot/youtube',
+            query: {
+                'url': url,
+                'type': type,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+
+    /**
      * Ai flux-pro
      * This endpoint integrates with the Llama Flux Pro model to generate state-of-the-art images from textual descriptions. Requiring a query parameter via GET, it includes built-in middleware for premium rate limiting to manage high-tier resource consumption. It rapidly returns the hosted URL of the generated image along with detailed processing metrics such as execution duration. This API is perfect for premium-tier applications demanding high-fidelity, professional-grade image synthesis from natural language prompts.
      * @returns SuccessResponse Successful response
@@ -2534,6 +3339,97 @@ query: string,
     }
 
     /**
+     * Anime AI Art Generator (Photo to Anime)
+     * Transform a photo (via URL, base64 data URI, or multipart/form-data file upload) into stylized anime artwork across 33 curated anime styles (Ghibli, Chibi, Manga, Cyberpunk, 90s Retro, Demon Blade, etc.). Returns JSON with generated image URLs or raw binary image when raw=true.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static toanime({
+image,
+style = 'anime',
+lookId,
+raw = false,
+}: {
+/** Image URL (or alias 'url') to transform into anime art. Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Target anime style ID (default: 'anime'). See /ai/toanime/styles for all 33 options. **/
+style?: 'anime' | 'detective-adventure-days' | 'chibi' | 'ghibli' | 'urban-crime-legends' | 'anime-josei' | 'dreamy-candy-seduction-anime' | 'halloween-anime' | 'rose-garden' | 'manga' | 'school-life' | 'crayon-painting' | 'maid-coffee' | 'christmas-anime' | 'sweet-temptation' | 'seaside-summer-dreams' | 'anime-shounen' | 'eternal-spring' | 'angle-core' | 'ocean-sailor' | 'anime-magical-girl' | 'retro-90s' | 'anime-mermaid-romance' | 'cat-cosplay-anime' | 'cyberpunk' | 'idol' | 'kawaii' | 'epic-indian-fantasy' | 'character-sheet' | 'cursed-energy-chronicles' | 'easter-spring-anime' | 'demon-blade-legends' | 'thanksgiving-harvest-anime',
+/** Optional upstream look preset identifier. **/
+lookId?: string,
+/** If true, downloads and returns the generated anime artwork directly as binary image bytes instead of JSON. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/toanime',
+            query: {
+                'image': image,
+                'style': style,
+                'lookId': lookId,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * Anime AI Art Generator (Photo to Anime)
+     * Transform a photo (via URL, base64 data URI, or multipart/form-data file upload) into stylized anime artwork across 33 curated anime styles (Ghibli, Chibi, Manga, Cyberpunk, 90s Retro, Demon Blade, etc.). Returns JSON with generated image URLs or raw binary image when raw=true.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postToanime({
+image,
+style = 'anime',
+lookId,
+raw = false,
+formData,
+}: {
+/** Image URL (or alias 'url') to transform into anime art. Can also be uploaded as multipart/form-data file or JSON base64. **/
+image?: string,
+/** Target anime style ID (default: 'anime'). See /ai/toanime/styles for all 33 options. **/
+style?: 'anime' | 'detective-adventure-days' | 'chibi' | 'ghibli' | 'urban-crime-legends' | 'anime-josei' | 'dreamy-candy-seduction-anime' | 'halloween-anime' | 'rose-garden' | 'manga' | 'school-life' | 'crayon-painting' | 'maid-coffee' | 'christmas-anime' | 'sweet-temptation' | 'seaside-summer-dreams' | 'anime-shounen' | 'eternal-spring' | 'angle-core' | 'ocean-sailor' | 'anime-magical-girl' | 'retro-90s' | 'anime-mermaid-romance' | 'cat-cosplay-anime' | 'cyberpunk' | 'idol' | 'kawaii' | 'epic-indian-fantasy' | 'character-sheet' | 'cursed-energy-chronicles' | 'easter-spring-anime' | 'demon-blade-legends' | 'thanksgiving-harvest-anime',
+/** Optional upstream look preset identifier. **/
+lookId?: string,
+/** If true, downloads and returns the generated anime artwork directly as binary image bytes instead of JSON. **/
+raw?: boolean,
+formData?: {
+/**
+ * Photo file to transform into anime art
+ */
+image?: NazeMediaInput;
+style?: 'anime' | 'detective-adventure-days' | 'chibi' | 'ghibli' | 'urban-crime-legends' | 'anime-josei' | 'dreamy-candy-seduction-anime' | 'halloween-anime' | 'rose-garden' | 'manga' | 'school-life' | 'crayon-painting' | 'maid-coffee' | 'christmas-anime' | 'sweet-temptation' | 'seaside-summer-dreams' | 'anime-shounen' | 'eternal-spring' | 'angle-core' | 'ocean-sailor' | 'anime-magical-girl' | 'retro-90s' | 'anime-mermaid-romance' | 'cat-cosplay-anime' | 'cyberpunk' | 'idol' | 'kawaii' | 'epic-indian-fantasy' | 'character-sheet' | 'cursed-energy-chronicles' | 'easter-spring-anime' | 'demon-blade-legends' | 'thanksgiving-harvest-anime';
+lookId?: string;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/toanime',
+            query: {
+                'image': image,
+                'style': style,
+                'lookId': lookId,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * Anime AI Art Generator - List Styles
+     * Returns the full list of supported styles for the /ai/toanime photo-to-anime transformation endpoint.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static toanimeStyles(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/toanime/styles',
+        });
+    }
+
+    /**
      * Ai waifu-ilustration
      * This specialized endpoint utilizes the Waifu Illustrious model to generate anime-style or character-focused illustrations. It accepts a mandatory text query via GET and applies premium access controls to restrict usage. The system swiftly processes the prompt and returns a direct link to the resulting artwork along with precise performance metrics. Developers building anime-centric platforms, character design tools, or digital art communities will find this API exceptionally tailored to their highly stylized image generation needs.
      * @returns SuccessResponse Successful response
@@ -2569,6 +3465,221 @@ query: string,
             url: '/ai/webpilot',
             query: {
                 'query': query,
+            },
+        });
+    }
+
+    /**
+     * WOMBO Dream - Text-to-Image AI Art Generator
+     * Generate AI artwork from a text prompt across 90 free WOMBO Dream styles (e.g. 'Realistic v4', 'Golden Hour v4', 'Anime v3', '3D v4', 'Dreamland v3', or numeric style ID).
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static wombo({
+prompt,
+style = 'Realistic v4',
+aspectRatio = 'ratio_1',
+raw = false,
+}: {
+/** Text prompt describing the image to generate **/
+prompt: string,
+/** Free style name or numeric ID (see /ai/wombo/styles?free=true) **/
+style?: string,
+/** Aspect ratio preset (default: ratio_1; see /ai/wombo/aspect-ratios) **/
+aspectRatio?: string,
+/** If true, returns the generated image binary directly **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/wombo',
+            query: {
+                'prompt': prompt,
+                'style': style,
+                'aspect_ratio': aspectRatio,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * WOMBO Dream - Text-to-Image AI Art Generator
+     * Generate AI artwork from a text prompt across 90 free WOMBO Dream styles (e.g. 'Realistic v4', 'Golden Hour v4', 'Anime v3', '3D v4', 'Dreamland v3', or numeric style ID).
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postWombo({
+prompt,
+style = 'Realistic v4',
+aspectRatio = 'ratio_1',
+raw = false,
+requestBody,
+}: {
+/** Text prompt describing the image to generate **/
+prompt: string,
+/** Free style name or numeric ID (see /ai/wombo/styles?free=true) **/
+style?: string,
+/** Aspect ratio preset (default: ratio_1; see /ai/wombo/aspect-ratios) **/
+aspectRatio?: string,
+/** If true, returns the generated image binary directly **/
+raw?: boolean,
+requestBody?: {
+prompt?: string;
+style?: string;
+aspect_ratio?: string;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/wombo',
+            query: {
+                'prompt': prompt,
+                'style': style,
+                'aspect_ratio': aspectRatio,
+                'raw': raw,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+
+    /**
+     * WOMBO Dream - List Aspect Ratios
+     * Fetch supported aspect ratio presets (e.g. ratio_1 for 1:1, ratio_9_16 for 9:16) from WOMBO Dream.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static womboAspectRatios(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/wombo/aspect-ratios',
+        });
+    }
+
+    /**
+     * WOMBO Dream - Image-to-Image AI Art Generator
+     * Transform an input photo (via URL, base64, or multipart/form-data) guided by a text prompt and WOMBO Dream art style (e.g. 'Anime v3', 'Realistic v4', 'Clay v3', or numeric style ID).
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static womboImg2Img({
+prompt,
+image,
+style = 'Anime v3',
+weight = 0.5,
+aspectRatio = 'ratio_1',
+raw = false,
+}: {
+/** Prompt guiding the transformation **/
+prompt: string,
+/** Input image URL (or upload via multipart/form-data / JSON base64) **/
+image?: string,
+/** Free style name or numeric ID (see /ai/wombo/styles?free=true) **/
+style?: string,
+/** Input image influence weight from 0.0 to 1.0 (default: 0.5) **/
+weight?: number,
+/** Aspect ratio preset (default: ratio_1) **/
+aspectRatio?: string,
+/** If true, returns the generated image binary directly **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/wombo/img2img',
+            query: {
+                'image': image,
+                'prompt': prompt,
+                'style': style,
+                'weight': weight,
+                'aspect_ratio': aspectRatio,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * WOMBO Dream - Image-to-Image AI Art Generator
+     * Transform an input photo (via URL, base64, or multipart/form-data) guided by a text prompt and WOMBO Dream art style (e.g. 'Anime v3', 'Realistic v4', 'Clay v3', or numeric style ID).
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postWomboImg2Img({
+prompt,
+image,
+style = 'Anime v3',
+weight = 0.5,
+aspectRatio = 'ratio_1',
+raw = false,
+formData,
+}: {
+/** Prompt guiding the transformation **/
+prompt: string,
+/** Input image URL (or upload via multipart/form-data / JSON base64) **/
+image?: string,
+/** Free style name or numeric ID (see /ai/wombo/styles?free=true) **/
+style?: string,
+/** Input image influence weight from 0.0 to 1.0 (default: 0.5) **/
+weight?: number,
+/** Aspect ratio preset (default: ratio_1) **/
+aspectRatio?: string,
+/** If true, returns the generated image binary directly **/
+raw?: boolean,
+formData?: {
+image?: NazeMediaInput;
+prompt?: string;
+style?: string;
+weight?: number;
+aspect_ratio?: string;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/ai/wombo/img2img',
+            query: {
+                'image': image,
+                'prompt': prompt,
+                'style': style,
+                'weight': weight,
+                'aspect_ratio': aspectRatio,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * WOMBO Dream - Random Prompt Suggestion
+     * Get a random creative AI art prompt suggestion from WOMBO Dream.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static womboPromptSuggestion(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/wombo/prompt-suggestion',
+        });
+    }
+
+    /**
+     * WOMBO Dream - List Art Styles
+     * Fetch the live catalog of WOMBO Dream art styles (90 free styles / 145 total). Pass free=true to filter only free styles.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static womboStyles({
+free = false,
+}: {
+/** If true, returns only free styles usable without premium **/
+free?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/ai/wombo/styles',
+            query: {
+                'free': free,
             },
         });
     }
