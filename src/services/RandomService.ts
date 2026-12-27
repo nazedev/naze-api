@@ -116,7 +116,7 @@ export class RandomService {
 
     /**
      * Get a random color blindness test image
-     * Returns a single random entry from a curated collection of color blindness (Ishihara-style) test images. Data is sourced from a remote JSON dataset and cached in memory for up to 30 minutes to reduce upstream requests.
+     * Returns a single random entry from a curated collection of color blindness (Ishihara-style) test images backed by a bundled local dataset with periodic remote refresh.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -129,7 +129,7 @@ export class RandomService {
 
     /**
      * Get a random couple profile picture
-     * Returns a single random entry from a curated collection of matching couple profile pictures. Data is sourced from a remote JSON dataset and cached in memory for up to 30 minutes to reduce upstream requests.
+     * Returns a single random entry from a curated collection of matching couple profile pictures backed by a bundled local dataset with periodic remote refresh.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
