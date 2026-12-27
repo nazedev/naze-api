@@ -31,7 +31,7 @@ url: string,
 
     /**
      * Bypass skiplink
-     * This endpoint offers an advanced link bypassing and unshortening capability. Designed to effortlessly navigate through captchas, redirect chains, ad-links, and shortened URLs, it automatically resolves target URLs to their final destination destinations.
+     * Resolves shortened URLs, embedded destination parameters, HTTP redirect chains, meta-refresh tags, and simple client-side redirects to their final destination URL.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
