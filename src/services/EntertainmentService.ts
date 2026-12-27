@@ -736,6 +736,83 @@ notation: string,
     }
 
     /**
+     * Genflix - Live TV Channels
+     * List available live TV channels on Genflix.co.id.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static genflixLive({
+locale = 'en',
+}: {
+locale?: 'en' | 'id',
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/entertainment/genflix/live',
+            query: {
+                'locale': locale,
+            },
+        });
+    }
+
+    /**
+     * Genflix - Browse Catalog Pages
+     * Fetch curated catalog pages (home, movies, animation, series) and featured sections from Genflix.co.id.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static genflixPages({
+locale = 'en',
+slug,
+}: {
+locale?: 'en' | 'id',
+/** Optional page slug filter (e.g. home, movies, animation, series) **/
+slug?: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/entertainment/genflix/pages',
+            query: {
+                'locale': locale,
+                'slug': slug,
+            },
+        });
+    }
+
+    /**
+     * Genflix - Search Movies & Series
+     * Search movies or series in the Genflix.co.id streaming catalog.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static genflixSearch({
+q,
+type = 'movie',
+page = 1,
+perPage = 12,
+locale = 'en',
+}: {
+/** Search keyword **/
+q: string,
+type?: 'movie' | 'series',
+page?: number,
+perPage?: number,
+locale?: 'en' | 'id',
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/entertainment/genflix/search',
+            query: {
+                'q': q,
+                'type': type,
+                'page': page,
+                'perPage': perPage,
+                'locale': locale,
+            },
+        });
+    }
+
+    /**
      * Studio Ghibli Film Detail
      * Get a specific Studio Ghibli film by ID.
      * @returns SuccessResponse Successful response
