@@ -96,6 +96,48 @@ nama: string,
     }
 
     /**
+     * Primbon Arti Nama Java & Numerology Lookup
+     * Find character traits, life path, and meaning of a given name based on traditional Javanese Primbon.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static artinama({
+nama,
+}: {
+/** Name to look up **/
+nama: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/primbon/artinama',
+            query: {
+                'nama': nama,
+            },
+        });
+    }
+
+    /**
+     * Primbon Arti Nama Java & Numerology Lookup
+     * Find character traits, life path, and meaning of a given name based on traditional Javanese Primbon.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postArtinama({
+nama,
+}: {
+/** Name to look up **/
+nama: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/primbon/artinama',
+            query: {
+                'nama': nama,
+            },
+        });
+    }
+
+    /**
      * Random "can it" question
      * This endpoint provides dynamic divination and fortune-telling capabilities based on traditional Primbon concepts or fun randomization algorithms. By accepting relevant parameters (such as names, dates, or specific queries), it calculates and returns an engaging prediction, trait analysis, or mystical insight. The resulting data is structured in a clear JSON payload. Developers can integrate this versatile endpoint into entertainment applications, astrology bots, or cultural platforms to offer users unique, interactive, and personalized mystical experiences without maintaining extensive local calculation models.
      * @returns SuccessResponse Successful response
@@ -477,90 +519,6 @@ tahun: string,
     }
 
     /**
-     * Primbon Arti Nama Java & Numerology Lookup
-     * Find character traits, life path, and meaning of a given name based on traditional Javanese Primbon.
-     * @returns SuccessResponse Successful response
-     * @throws ApiError
-     */
-    public static primbonArtinama({
-nama,
-}: {
-/** Name to look up **/
-nama: string,
-}): CancelablePromise<SuccessResponse> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/primbon/primbon/artinama',
-            query: {
-                'nama': nama,
-            },
-        });
-    }
-
-    /**
-     * Primbon Arti Nama Java & Numerology Lookup
-     * Find character traits, life path, and meaning of a given name based on traditional Javanese Primbon.
-     * @returns SuccessResponse Successful response
-     * @throws ApiError
-     */
-    public static postPrimbonArtinama({
-nama,
-}: {
-/** Name to look up **/
-nama: string,
-}): CancelablePromise<SuccessResponse> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/primbon/primbon/artinama',
-            query: {
-                'nama': nama,
-            },
-        });
-    }
-
-    /**
-     * Primbon Tafsir Mimpi Traditional Dream Interpretation
-     * Look up traditional Javanese dream meanings and omens by dream keyword.
-     * @returns SuccessResponse Successful response
-     * @throws ApiError
-     */
-    public static primbonTafsirmimpi({
-mimpi,
-}: {
-/** Dream keyword to interpret **/
-mimpi: string,
-}): CancelablePromise<SuccessResponse> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/primbon/primbon/tafsirmimpi',
-            query: {
-                'mimpi': mimpi,
-            },
-        });
-    }
-
-    /**
-     * Primbon Tafsir Mimpi Traditional Dream Interpretation
-     * Look up traditional Javanese dream meanings and omens by dream keyword.
-     * @returns SuccessResponse Successful response
-     * @throws ApiError
-     */
-    public static postPrimbonTafsirmimpi({
-mimpi,
-}: {
-/** Dream keyword to interpret **/
-mimpi: string,
-}): CancelablePromise<SuccessResponse> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/primbon/primbon/tafsirmimpi',
-            query: {
-                'mimpi': mimpi,
-            },
-        });
-    }
-
-    /**
      * Love prediction based on partner name and birth date
      * This endpoint provides dynamic divination and fortune-telling capabilities based on traditional Primbon concepts or fun randomization algorithms. By accepting relevant parameters (such as names, dates, or specific queries), it calculates and returns an engaging prediction, trait analysis, or mystical insight. The resulting data is structured in a clear JSON payload. Developers can integrate this versatile endpoint into entertainment applications, astrology bots, or cultural platforms to offer users unique, interactive, and personalized mystical experiences without maintaining extensive local calculation models.
      * @returns SuccessResponse Successful response
@@ -792,6 +750,48 @@ tahun2: string,
                 'tanggal2': tanggal2,
                 'bulan2': bulan2,
                 'tahun2': tahun2,
+            },
+        });
+    }
+
+    /**
+     * Primbon Tafsir Mimpi Traditional Dream Interpretation
+     * Look up traditional Javanese dream meanings and omens by dream keyword.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static tafsirmimpi({
+mimpi,
+}: {
+/** Dream keyword to interpret **/
+mimpi: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/primbon/tafsirmimpi',
+            query: {
+                'mimpi': mimpi,
+            },
+        });
+    }
+
+    /**
+     * Primbon Tafsir Mimpi Traditional Dream Interpretation
+     * Look up traditional Javanese dream meanings and omens by dream keyword.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postTafsirmimpi({
+mimpi,
+}: {
+/** Dream keyword to interpret **/
+mimpi: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/primbon/tafsirmimpi',
+            query: {
+                'mimpi': mimpi,
             },
         });
     }
