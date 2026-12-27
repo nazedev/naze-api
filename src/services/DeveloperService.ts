@@ -565,14 +565,24 @@ query: string,
 
     /**
      * GitHub Repo Languages
-     * GitHub Repo Languages API endpoint.
+     * Retrieve programming language breakdown (in bytes) for a GitHub repository.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
-    public static developmentGithubRepoLanguages(): CancelablePromise<SuccessResponse> {
+    public static developmentGithubRepoLanguages({
+owner = 'facebook',
+repo = 'react',
+}: {
+owner?: string,
+repo?: string,
+}): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/developer/development/github/repo/languages',
+            query: {
+                'owner': owner,
+                'repo': repo,
+            },
         });
     }
 
