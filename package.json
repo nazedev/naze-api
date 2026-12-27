@@ -1,6 +1,6 @@
 {
 	"name": "naze-api",
-	"version": "2.2.0",
+	"version": "2.3.0",
 	"description": "Official TypeScript & JavaScript Client SDK for Naze API",
 	"main": "./dist/index.js",
 	"module": "./dist/index.mjs",
@@ -17,13 +17,19 @@
 	],
 	"scripts": {
 		"pregenerate": "node fetch-schema.js",
-		"generate": "openapi --input ./swagger-active.json --output ./src --client fetch --useOptions --useUnionTypes",
-		"postgenerate": "node -e \"const fs = require('fs'); const s = fs.readFileSync('src/index.ts', 'utf8'); if (!s.includes('Naze')) { fs.appendFileSync('src/index.ts', '\\nexport { Naze, default } from \\'./Naze\\';\\nexport type { NazeConfig } from \\'./Naze\\';\\n'); }\"",
-		"build": "tsup src/index.ts --format cjs,esm --dts --minify"
+		"generate": "openapi --input ./swagger-active.json --output ./src --client fetch --useOptions --useUnionTypes --exportCore false",
+		"postgenerate": "node scripts/post-generate.js",
+		"typecheck": "tsc --noEmit",
+		"build": "tsup src/index.ts --format cjs,esm --dts --minify",
+		"test": "node --test tests/sdk.test.mjs"
 	},
 	"keywords": [
 		"naze-api",
-		"sdk"
+		"sdk",
+		"naze",
+		"rest-api",
+		"media",
+		"typescript"
 	],
 	"author": "nazedev",
 	"license": "ISC",
