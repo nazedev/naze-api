@@ -4,14 +4,57 @@ type ApiResult = {
     readonly status: number;
     readonly statusText: string;
     readonly body: any;
+    readonly headers?: Record<string, string>;
 };
 
-declare class ApiError extends Error {
+interface NazeErrorDetail {
+    field?: string;
+    issue?: string;
+    message?: string;
+}
+declare class NazeError extends Error {
+    constructor(message: string);
+}
+declare class NazeConnectionError extends NazeError {
+    readonly url: string;
+    readonly isTimeout: boolean;
+    constructor(message: string, url: string, cause?: unknown, isTimeout?: boolean);
+}
+declare class NazeTimeoutError extends NazeConnectionError {
+    readonly timeoutMs: number;
+    constructor(message: string, url: string, timeoutMs: number, cause?: unknown);
+}
+declare class ApiError extends NazeError {
     readonly url: string;
     readonly status: number;
+    readonly upstreamStatus?: number;
     readonly statusText: string;
     readonly body: any;
-    constructor(response: ApiResult, message: string);
+    readonly headers: Record<string, string>;
+    readonly code: string;
+    readonly target: string | null;
+    readonly details: NazeErrorDetail[];
+    readonly requestId?: string;
+    readonly retryAfter?: number;
+    readonly isAuthError: boolean;
+    readonly isRateLimit: boolean;
+    readonly isValidationError: boolean;
+    readonly isNotFound: boolean;
+    readonly isUpstreamError: boolean;
+    readonly isTimeout: boolean;
+    constructor(response: ApiResult, fallbackMessage?: string);
+    toJSON(): {
+        name: string;
+        message: string;
+        status: number;
+        upstreamStatus: number | undefined;
+        code: string;
+        target: string | null;
+        details: NazeErrorDetail[];
+        requestId: string | undefined;
+        retryAfter: number | undefined;
+        url: string;
+    };
 }
 
 declare class CancelError extends Error {
@@ -67,10 +110,63 @@ type OpenAPIConfig = {
 };
 declare const OpenAPI: OpenAPIConfig;
 
+interface DetectedMediaType {
+    mimeType: string;
+    extension: string;
+}
+interface NazeMediaFile {
+    readonly __nazeMediaFile: true;
+    readonly data: Uint8Array | Blob;
+    readonly filename: string;
+    readonly contentType: string;
+}
+type NazeMediaInput = NazeMediaFile | Blob | Uint8Array | ArrayBuffer | ArrayBufferView | string;
+interface NazeMediaMetadata {
+    contentType: string;
+    mimeType: string;
+    filename: string;
+    extension: string;
+    size: number;
+    status: number;
+    url: string;
+    headers: Record<string, string>;
+}
+type NazeMedia = Uint8Array & NazeMediaMetadata & {
+    readonly isMedia: true;
+    toBuffer(): Uint8Array;
+    toUint8Array(): Uint8Array;
+    toBase64(): string;
+    toDataUri(): string;
+    toBlob(): Blob;
+    save(filePath: string): Promise<string>;
+};
+declare function detectMediaType(bytes: Uint8Array, fallbackName?: string): DetectedMediaType;
+declare function bytesToBase64(bytes: Uint8Array): string;
+declare function base64ToBytes(b64: string): Uint8Array;
+declare function isNazeMediaFile(value: any): value is NazeMediaFile;
+declare function isNazeMedia(value: any): value is NazeMedia;
+declare function isBinaryInput(value: any): boolean;
+declare function createMediaFile(input: NazeMediaInput, filename?: string, contentType?: string): NazeMediaFile;
+declare function fromFile(filePath: string, filename?: string, contentType?: string): Promise<NazeMediaFile>;
+
 type ErrorResponse = {
     success?: boolean;
-    error?: string;
+    code?: number;
     message?: string;
+    error?: {
+        code?: string;
+        target?: string | null;
+        details?: Array<{
+            field?: string;
+            issue?: string;
+            message?: string;
+        }>;
+    };
+    meta?: {
+        timestamp?: string;
+        requestId?: string;
+        path?: string;
+    };
 };
 
 type FeatureUnavailableResponse = {
@@ -82,16 +178,18 @@ type FeatureUnavailableResponse = {
 
 type SuccessResponse = {
     success?: boolean;
+    code?: number;
     result?: any;
+    data?: any;
+    meta?: {
+        timestamp?: string;
+        requestId?: string;
+        path?: string;
+        executionTime?: string;
+    };
 };
 
 declare class AiService {
-    static aiDetector({ url, }: {
-        url: string;
-    }): CancelablePromise<SuccessResponse>;
-    static postAiDetector({ url, }: {
-        url: string;
-    }): CancelablePromise<SuccessResponse>;
     static aiartImage({ prompt, modelId, ratio, }: {
         prompt: string;
         modelId?: string;
@@ -103,8 +201,8 @@ declare class AiService {
         ratio?: string;
         requestBody?: {
             prompt?: string;
-            modelId?: string;
-            ratio?: string;
+            modelId?: 'dream_shape_lighting' | 'juggernaut_lighting' | 'redcraft_illustrious' | 'ilustreal_illustrious' | 'babes_illustrious' | 'raemu_lighting' | 'wai_Illustrious' | 'illustrij_Illustrious' | 'prefect_illustrious' | 'goddess_illustrious' | 'perfectdeliberate_illustrious' | 'guofeng_sdxl' | 'disney_cartoon_sdxl' | 'samaritan_sdxl' | 'prefectious_illustrious' | 'realvis_lighting' | 'flux2_klein_fast' | 'flux2_klein' | 'redzimage_zimg';
+            ratio?: '1:1' | '9:16' | '16:9' | '3:4' | '4:3' | '2:3' | '3:2';
         };
     }): CancelablePromise<SuccessResponse>;
     static aiartVideo({ prompt, workType, videoDuration, }: {
@@ -118,8 +216,8 @@ declare class AiService {
         videoDuration?: number;
         requestBody?: {
             prompt?: string;
-            workType?: string;
-            videoDuration?: number;
+            workType?: 'text2video_wan' | 'image2video_wan' | 'text2video_hunyuan' | 'image2video_hunyuan' | 'text2video_ltx2' | 'image2video_ltx2';
+            videoDuration?: 5 | 10 | 20;
         };
     }): CancelablePromise<SuccessResponse>;
     static aigacor({ action, prompt, image, style, email, width, height, seed, }: {
@@ -147,6 +245,150 @@ declare class AiService {
     }): CancelablePromise<SuccessResponse>;
     static postAilyrics({ prompt, }: {
         prompt: string;
+    }): CancelablePromise<SuccessResponse>;
+    static aimorph({ image, style, strength, gender, ratio, raw, }: {
+        image?: string;
+        style?: string;
+        strength?: number;
+        gender?: 'female' | 'male';
+        ratio?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorph({ image, style, strength, gender, ratio, raw, formData, }: {
+        image?: string;
+        style?: string;
+        strength?: number;
+        gender?: 'female' | 'male';
+        ratio?: string;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            style?: string;
+            strength?: number;
+            gender?: 'female' | 'male';
+            ratio?: string;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static aimorphChatEdit({ prompt, image, styleName, model, raw, }: {
+        prompt: string;
+        image?: string;
+        styleName?: string;
+        model?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorphChatEdit({ prompt, image, styleName, model, raw, formData, }: {
+        prompt: string;
+        image?: string;
+        styleName?: string;
+        model?: string;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            prompt?: string;
+            style_name?: string;
+            model?: string;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static aimorphChatPresets(): CancelablePromise<SuccessResponse>;
+    static aimorphEnhance({ image, raw, }: {
+        image?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorphEnhance({ image, raw, formData, }: {
+        image?: string;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static aimorphInpaint({ image, mask, raw, }: {
+        image?: string;
+        mask?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorphInpaint({ image, mask, raw, formData, }: {
+        image?: string;
+        mask?: string;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            mask?: NazeMediaInput;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static aimorphRemove({ image, raw, }: {
+        image?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorphRemove({ image, raw, formData, }: {
+        image?: string;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static aimorphRetake({ image, expression, count, raw, }: {
+        image?: string;
+        expression?: 'Calm' | 'Smile' | 'Surprise' | 'Sad' | 'Funny';
+        count?: number;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorphRetake({ image, expression, count, raw, formData, }: {
+        image?: string;
+        expression?: 'Calm' | 'Smile' | 'Surprise' | 'Sad' | 'Funny';
+        count?: number;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            expression?: 'Calm' | 'Smile' | 'Surprise' | 'Sad' | 'Funny';
+            count?: number;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static aimorphStyles(): CancelablePromise<SuccessResponse>;
+    static aimorphVideo({ image, style, gender, wait, }: {
+        image?: string;
+        style?: string;
+        gender?: 'female' | 'male';
+        wait?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorphVideo({ image, style, gender, wait, formData, }: {
+        image?: string;
+        style?: string;
+        gender?: 'female' | 'male';
+        wait?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            style?: string;
+            gender?: 'female' | 'male';
+            wait?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static aimorphVideoCustom({ prompt, image, wait, }: {
+        prompt: string;
+        image?: string;
+        wait?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorphVideoCustom({ prompt, image, wait, formData, }: {
+        prompt: string;
+        image?: string;
+        wait?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            prompt?: string;
+            wait?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static aimorphVideoStyles(): CancelablePromise<SuccessResponse>;
+    static aimorphVideoStatus({ taskId, }: {
+        taskId: string;
+    }): CancelablePromise<SuccessResponse>;
+    static postAimorphVideoStatus({ taskId, }: {
+        taskId: string;
     }): CancelablePromise<SuccessResponse>;
     static aiseekChat({ prompt, model, }: {
         prompt: string;
@@ -429,6 +671,45 @@ declare class AiService {
     static deepseekV3({ query, }: {
         query: string;
     }): CancelablePromise<SuccessResponse>;
+    static detector({ url, }: {
+        url: string;
+    }): CancelablePromise<SuccessResponse>;
+    static postDetector({ url, }: {
+        url: string;
+    }): CancelablePromise<SuccessResponse>;
+    static docsbotText({ prompt, context, tone, answerLength, formatPreference, }: {
+        prompt: string;
+        context?: string;
+        tone?: 'Neutral Expert' | 'Academic Researcher' | 'Friendly Guide' | 'Persuasive Pitch' | 'Support Hero' | 'Technical Mentor';
+        answerLength?: 'Quick Snapshot' | 'Balanced Breakdown' | 'Deep Dive';
+        formatPreference?: 'Guided Paragraphs' | 'Bullet Answers' | 'Step-by-Step Playbook';
+    }): CancelablePromise<SuccessResponse>;
+    static postDocsbotText({ prompt, context, tone, answerLength, formatPreference, requestBody, }: {
+        prompt: string;
+        context?: string;
+        tone?: 'Neutral Expert' | 'Academic Researcher' | 'Friendly Guide' | 'Persuasive Pitch' | 'Support Hero' | 'Technical Mentor';
+        answerLength?: 'Quick Snapshot' | 'Balanced Breakdown' | 'Deep Dive';
+        formatPreference?: 'Guided Paragraphs' | 'Bullet Answers' | 'Step-by-Step Playbook';
+        requestBody?: {
+            prompt?: string;
+            context?: string;
+            tone?: 'Neutral Expert' | 'Academic Researcher' | 'Friendly Guide' | 'Persuasive Pitch' | 'Support Hero' | 'Technical Mentor';
+            answerLength?: 'Quick Snapshot' | 'Balanced Breakdown' | 'Deep Dive';
+            formatPreference?: 'Guided Paragraphs' | 'Bullet Answers' | 'Step-by-Step Playbook';
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static docsbotYoutube({ url, type, }: {
+        url: string;
+        type?: 'summary' | 'transcript' | 'chapters';
+    }): CancelablePromise<SuccessResponse>;
+    static postDocsbotYoutube({ url, type, requestBody, }: {
+        url: string;
+        type?: 'summary' | 'transcript' | 'chapters';
+        requestBody?: {
+            url?: string;
+            type?: 'summary' | 'transcript' | 'chapters';
+        };
+    }): CancelablePromise<SuccessResponse>;
     static fluxPro({ query, }: {
         query: string;
     }): CancelablePromise<SuccessResponse>;
@@ -573,11 +854,77 @@ declare class AiService {
         query: string;
     }): CancelablePromise<SuccessResponse>;
     static sunora(): CancelablePromise<SuccessResponse>;
+    static toanime({ image, style, lookId, raw, }: {
+        image?: string;
+        style?: 'anime' | 'detective-adventure-days' | 'chibi' | 'ghibli' | 'urban-crime-legends' | 'anime-josei' | 'dreamy-candy-seduction-anime' | 'halloween-anime' | 'rose-garden' | 'manga' | 'school-life' | 'crayon-painting' | 'maid-coffee' | 'christmas-anime' | 'sweet-temptation' | 'seaside-summer-dreams' | 'anime-shounen' | 'eternal-spring' | 'angle-core' | 'ocean-sailor' | 'anime-magical-girl' | 'retro-90s' | 'anime-mermaid-romance' | 'cat-cosplay-anime' | 'cyberpunk' | 'idol' | 'kawaii' | 'epic-indian-fantasy' | 'character-sheet' | 'cursed-energy-chronicles' | 'easter-spring-anime' | 'demon-blade-legends' | 'thanksgiving-harvest-anime';
+        lookId?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postToanime({ image, style, lookId, raw, formData, }: {
+        image?: string;
+        style?: 'anime' | 'detective-adventure-days' | 'chibi' | 'ghibli' | 'urban-crime-legends' | 'anime-josei' | 'dreamy-candy-seduction-anime' | 'halloween-anime' | 'rose-garden' | 'manga' | 'school-life' | 'crayon-painting' | 'maid-coffee' | 'christmas-anime' | 'sweet-temptation' | 'seaside-summer-dreams' | 'anime-shounen' | 'eternal-spring' | 'angle-core' | 'ocean-sailor' | 'anime-magical-girl' | 'retro-90s' | 'anime-mermaid-romance' | 'cat-cosplay-anime' | 'cyberpunk' | 'idol' | 'kawaii' | 'epic-indian-fantasy' | 'character-sheet' | 'cursed-energy-chronicles' | 'easter-spring-anime' | 'demon-blade-legends' | 'thanksgiving-harvest-anime';
+        lookId?: string;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            style?: 'anime' | 'detective-adventure-days' | 'chibi' | 'ghibli' | 'urban-crime-legends' | 'anime-josei' | 'dreamy-candy-seduction-anime' | 'halloween-anime' | 'rose-garden' | 'manga' | 'school-life' | 'crayon-painting' | 'maid-coffee' | 'christmas-anime' | 'sweet-temptation' | 'seaside-summer-dreams' | 'anime-shounen' | 'eternal-spring' | 'angle-core' | 'ocean-sailor' | 'anime-magical-girl' | 'retro-90s' | 'anime-mermaid-romance' | 'cat-cosplay-anime' | 'cyberpunk' | 'idol' | 'kawaii' | 'epic-indian-fantasy' | 'character-sheet' | 'cursed-energy-chronicles' | 'easter-spring-anime' | 'demon-blade-legends' | 'thanksgiving-harvest-anime';
+            lookId?: string;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static toanimeStyles(): CancelablePromise<SuccessResponse>;
     static waifuIlustration({ query, }: {
         query: string;
     }): CancelablePromise<SuccessResponse>;
     static webpilot({ query, }: {
         query: string;
+    }): CancelablePromise<SuccessResponse>;
+    static wombo({ prompt, style, aspectRatio, raw, }: {
+        prompt: string;
+        style?: string;
+        aspectRatio?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postWombo({ prompt, style, aspectRatio, raw, requestBody, }: {
+        prompt: string;
+        style?: string;
+        aspectRatio?: string;
+        raw?: boolean;
+        requestBody?: {
+            prompt?: string;
+            style?: string;
+            aspect_ratio?: string;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static womboAspectRatios(): CancelablePromise<SuccessResponse>;
+    static womboImg2Img({ prompt, image, style, weight, aspectRatio, raw, }: {
+        prompt: string;
+        image?: string;
+        style?: string;
+        weight?: number;
+        aspectRatio?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postWomboImg2Img({ prompt, image, style, weight, aspectRatio, raw, formData, }: {
+        prompt: string;
+        image?: string;
+        style?: string;
+        weight?: number;
+        aspectRatio?: string;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            prompt?: string;
+            style?: string;
+            weight?: number;
+            aspect_ratio?: string;
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static womboPromptSuggestion(): CancelablePromise<SuccessResponse>;
+    static womboStyles({ free, }: {
+        free?: boolean;
     }): CancelablePromise<SuccessResponse>;
     static zerogpt({ text, }: {
         text: string;
@@ -621,6 +968,14 @@ declare class AnimalsService {
 }
 
 declare class AnimeService {
+    static anichiDetail({ url, }: {
+        url: string;
+    }): CancelablePromise<SuccessResponse>;
+    static anichiLatest(): CancelablePromise<SuccessResponse>;
+    static anichiPopular(): CancelablePromise<SuccessResponse>;
+    static anichiSearch({ q, }: {
+        q: string;
+    }): CancelablePromise<SuccessResponse>;
     static anichin({ action, query, }: {
         action?: 'home' | 'genres' | 'search' | 'info' | 'episode';
         query?: string;
@@ -640,14 +995,6 @@ declare class AnimeService {
         query?: string;
         url?: string;
         page?: number;
-    }): CancelablePromise<SuccessResponse>;
-    static animeQuotes({ query, filter, }: {
-        query: string;
-        filter?: 'quote' | 'character' | 'anime';
-    }): CancelablePromise<SuccessResponse>;
-    static postAnimeQuotes({ query, filter, }: {
-        query: string;
-        filter?: 'quote' | 'character' | 'anime';
     }): CancelablePromise<SuccessResponse>;
     static animein({ action, query, day, limit, }: {
         action?: 'home' | 'search' | 'genres' | 'schedule';
@@ -753,6 +1100,14 @@ declare class AnimeService {
         id?: string;
     }): CancelablePromise<SuccessResponse>;
     static quote(): CancelablePromise<SuccessResponse>;
+    static quotes({ query, filter, }: {
+        query: string;
+        filter?: 'quote' | 'character' | 'anime';
+    }): CancelablePromise<SuccessResponse>;
+    static postQuotes({ query, filter, }: {
+        query: string;
+        filter?: 'quote' | 'character' | 'anime';
+    }): CancelablePromise<SuccessResponse>;
     static tracemoe({ url, }: {
         url: string;
     }): CancelablePromise<SuccessResponse>;
@@ -851,7 +1206,10 @@ declare class CreateService {
         q?: string;
         limit?: number;
     }): CancelablePromise<SuccessResponse>;
-    static artDesignMetMuseumObjectsAll(): CancelablePromise<SuccessResponse>;
+    static artDesignMetMuseumObjectsAll({ departmentIds, limit, }: {
+        departmentIds?: string;
+        limit?: number;
+    }): CancelablePromise<SuccessResponse>;
     static artworks({ limit, }: {
         limit?: number;
     }): CancelablePromise<SuccessResponse>;
@@ -874,7 +1232,7 @@ declare class CreateService {
     static blurface({ image, formData, }: {
         image?: string;
         formData?: {
-            image?: Blob;
+            image?: NazeMediaInput;
         };
     }): CancelablePromise<SuccessResponse>;
     static brat({ text, }: {
@@ -912,7 +1270,10 @@ declare class CreateService {
     static color({ hex, }: {
         hex: string;
     }): CancelablePromise<SuccessResponse>;
-    static colorContrast(): CancelablePromise<SuccessResponse>;
+    static colorContrast({ foreground, background, }: {
+        foreground?: string;
+        background?: string;
+    }): CancelablePromise<SuccessResponse>;
     static colorGradient({ colors, direction, }: {
         colors: string;
         direction?: string;
@@ -933,7 +1294,7 @@ declare class CreateService {
     static compress({ image, formData, }: {
         image?: string;
         formData?: {
-            image?: Blob;
+            image?: NazeMediaInput;
         };
     }): CancelablePromise<SuccessResponse>;
     static convphoto({ template, style, image, }: {
@@ -946,7 +1307,7 @@ declare class CreateService {
         style: string;
         image?: string;
         formData?: {
-            image?: Blob;
+            image?: NazeMediaInput;
             template?: string;
             style?: string;
         };
@@ -979,8 +1340,8 @@ declare class CreateService {
         image1?: string;
         image2?: string;
         formData?: {
-            image1?: Blob;
-            image2?: Blob;
+            image1?: NazeMediaInput;
+            image2?: NazeMediaInput;
         };
     }): CancelablePromise<SuccessResponse>;
     static fakeStory({ username, caption, profile, }: {
@@ -1031,13 +1392,13 @@ declare class CreateService {
     static image2Jpg({ image, formData, }: {
         image?: string;
         formData?: {
-            image?: Blob;
+            image?: NazeMediaInput;
         };
     }): CancelablePromise<SuccessResponse>;
     static image2Png({ image, formData, }: {
         image?: string;
         formData?: {
-            image?: Blob;
+            image?: NazeMediaInput;
         };
     }): CancelablePromise<SuccessResponse>;
     static iqc({ text, }: {
@@ -1087,6 +1448,20 @@ declare class CreateService {
         mode: 'nuliskiri' | 'nuliskanan' | 'foliokiri' | 'foliokanan';
         text: string;
     }): CancelablePromise<SuccessResponse>;
+    static periodicMeme({ text, elements, bg, maxWidth, raw, }: {
+        text: string;
+        elements?: string;
+        bg?: string;
+        maxWidth?: number;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postPeriodicMeme({ text, elements, bg, maxWidth, raw, }: {
+        text: string;
+        elements?: string;
+        bg?: string;
+        maxWidth?: number;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
     static photoRandom(): CancelablePromise<SuccessResponse>;
     static picsum({ width, height, id, grayscale, blur, }: {
         width?: number;
@@ -1124,7 +1499,19 @@ declare class CreateService {
     static removebg({ image, formData, }: {
         image?: string;
         formData?: {
-            image?: Blob;
+            image?: NazeMediaInput;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static removebgV2({ image, raw, }: {
+        image?: string;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postRemovebgV2({ image, raw, formData, }: {
+        image?: string;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            raw?: boolean;
         };
     }): CancelablePromise<SuccessResponse>;
     static resmush({ url, }: {
@@ -1189,8 +1576,41 @@ declare class CreateService {
         image?: string;
         scale?: 2 | 4;
         formData?: {
-            image?: Blob;
+            image?: NazeMediaInput;
             scale?: 2 | 4;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static upscaleEsrgan({ image, scale, mode, raw, }: {
+        image?: string;
+        scale?: '2' | '4';
+        mode?: 'photo' | 'anime';
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postUpscaleEsrgan({ image, scale, mode, raw, formData, }: {
+        image?: string;
+        scale?: '2' | '4';
+        mode?: 'photo' | 'anime';
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            scale?: '2' | '4';
+            mode?: 'photo' | 'anime';
+            raw?: boolean;
+        };
+    }): CancelablePromise<SuccessResponse>;
+    static upscaleImglarger({ image, scale, raw, }: {
+        image?: string;
+        scale?: 2 | 4;
+        raw?: boolean;
+    }): CancelablePromise<SuccessResponse>;
+    static postUpscaleImglarger({ image, scale, raw, formData, }: {
+        image?: string;
+        scale?: 2 | 4;
+        raw?: boolean;
+        formData?: {
+            image?: NazeMediaInput;
+            scale?: 2 | 4;
+            raw?: boolean;
         };
     }): CancelablePromise<SuccessResponse>;
     static wallpaper(): CancelablePromise<SuccessResponse>;
@@ -1288,7 +1708,10 @@ declare class DeveloperService {
     static developmentGithubRepoContributors(): CancelablePromise<SuccessResponse>;
     static developmentGithubRepoForks(): CancelablePromise<SuccessResponse>;
     static developmentGithubRepoIssues(): CancelablePromise<SuccessResponse>;
-    static developmentGithubRepoLanguages(): CancelablePromise<SuccessResponse>;
+    static developmentGithubRepoLanguages({ owner, repo, }: {
+        owner?: string;
+        repo?: string;
+    }): CancelablePromise<SuccessResponse>;
     static developmentGithubRepoPulls(): CancelablePromise<SuccessResponse>;
     static developmentGithubRepoReleases(): CancelablePromise<SuccessResponse>;
     static developmentGithubRepoTags(): CancelablePromise<SuccessResponse>;
@@ -2187,6 +2610,20 @@ declare class EntertainmentService {
         notation: string;
     }): CancelablePromise<SuccessResponse>;
     static generateSuperhero(): CancelablePromise<SuccessResponse>;
+    static genflixLive({ locale, }: {
+        locale?: 'en' | 'id';
+    }): CancelablePromise<SuccessResponse>;
+    static genflixPages({ locale, slug, }: {
+        locale?: 'en' | 'id';
+        slug?: string;
+    }): CancelablePromise<SuccessResponse>;
+    static genflixSearch({ q, type, page, perPage, locale, }: {
+        q: string;
+        type?: 'movie' | 'series';
+        page?: number;
+        perPage?: number;
+        locale?: 'en' | 'id';
+    }): CancelablePromise<SuccessResponse>;
     static ghibliFilm({ id, }: {
         id: string;
     }): CancelablePromise<SuccessResponse>;
@@ -3030,7 +3467,9 @@ declare class MusicService {
         artist: string;
         title: string;
     }): CancelablePromise<SuccessResponse>;
-    static musicbrainzArea(): CancelablePromise<SuccessResponse>;
+    static musicbrainzArea({ query, }: {
+        query?: string;
+    }): CancelablePromise<SuccessResponse>;
     static musicbrainzArtist({ q, }: {
         q: string;
     }): CancelablePromise<SuccessResponse>;
@@ -3121,6 +3560,17 @@ declare class NewsService {
     }): CancelablePromise<SuccessResponse>;
     static international({ query, }: {
         query: string;
+    }): CancelablePromise<SuccessResponse>;
+    static kompasDetail({ guid, }: {
+        guid: string;
+    }): CancelablePromise<SuccessResponse>;
+    static kompasLatest({ page, limit, }: {
+        page?: number;
+        limit?: number;
+    }): CancelablePromise<SuccessResponse>;
+    static kompasRelated({ url, limit, }: {
+        url: string;
+        limit?: number;
     }): CancelablePromise<SuccessResponse>;
     static magma({ action, code, page, }: {
         action?: 'latest' | 'status' | 'catalog';
@@ -3422,6 +3872,12 @@ declare class PrimbonService {
     static artiNama({ nama, }: {
         nama: string;
     }): CancelablePromise<SuccessResponse>;
+    static artinama({ nama, }: {
+        nama: string;
+    }): CancelablePromise<SuccessResponse>;
+    static postArtinama({ nama, }: {
+        nama: string;
+    }): CancelablePromise<SuccessResponse>;
     static bisakah({ query, }: {
         query: string;
     }): CancelablePromise<SuccessResponse>;
@@ -3487,18 +3943,6 @@ declare class PrimbonService {
         bulan: string;
         tahun: string;
     }): CancelablePromise<SuccessResponse>;
-    static primbonArtinama({ nama, }: {
-        nama: string;
-    }): CancelablePromise<SuccessResponse>;
-    static postPrimbonArtinama({ nama, }: {
-        nama: string;
-    }): CancelablePromise<SuccessResponse>;
-    static primbonTafsirmimpi({ mimpi, }: {
-        mimpi: string;
-    }): CancelablePromise<SuccessResponse>;
-    static postPrimbonTafsirmimpi({ mimpi, }: {
-        mimpi: string;
-    }): CancelablePromise<SuccessResponse>;
     static ramalanCinta({ nama, tanggal, bulan, tahun, nama2, tanggal2, bulan2, tahun2, }: {
         nama: string;
         tanggal: string;
@@ -3551,6 +3995,12 @@ declare class PrimbonService {
         tanggal2: string;
         bulan2: string;
         tahun2: string;
+    }): CancelablePromise<SuccessResponse>;
+    static tafsirmimpi({ mimpi, }: {
+        mimpi: string;
+    }): CancelablePromise<SuccessResponse>;
+    static postTafsirmimpi({ mimpi, }: {
+        mimpi: string;
     }): CancelablePromise<SuccessResponse>;
     static tarot({ tanggal, bulan, tahun, }: {
         tanggal: string;
@@ -3690,6 +4140,12 @@ declare class SearchService {
     static capcut({ query, }: {
         query: string;
     }): CancelablePromise<SuccessResponse>;
+    static dafont({ q, }: {
+        q: string;
+    }): CancelablePromise<SuccessResponse>;
+    static dafontDetail({ url, }: {
+        url: string;
+    }): CancelablePromise<SuccessResponse>;
     static danbooru({ tags, }: {
         tags: string;
     }): CancelablePromise<SuccessResponse>;
@@ -3722,6 +4178,26 @@ declare class SearchService {
     static geniusMusic({ query, }: {
         query: string;
     }): CancelablePromise<SuccessResponse>;
+    static giphyChannels({ q, limit, offset, }: {
+        q: string;
+        limit?: number;
+        offset?: number;
+    }): CancelablePromise<SuccessResponse>;
+    static giphyDetail({ id, }: {
+        id: string;
+    }): CancelablePromise<SuccessResponse>;
+    static giphyStickers({ q, limit, offset, rating, }: {
+        q: string;
+        limit?: number;
+        offset?: number;
+        rating?: 'g' | 'pg' | 'pg-13' | 'r';
+    }): CancelablePromise<SuccessResponse>;
+    static giphyStickersTrending({ limit, offset, rating, }: {
+        limit?: number;
+        offset?: number;
+        rating?: 'g' | 'pg' | 'pg-13' | 'r';
+    }): CancelablePromise<SuccessResponse>;
+    static giphyTrendingSearches(): CancelablePromise<SuccessResponse>;
     static github({ query, }: {
         query: string;
     }): CancelablePromise<SuccessResponse>;
@@ -5155,6 +5631,15 @@ declare class ToolsService {
     static kodepos({ form, }: {
         form: string;
     }): CancelablePromise<SuccessResponse>;
+    static kualat({ url, }: {
+        url: string;
+    }): CancelablePromise<SuccessResponse>;
+    static postKualat({ url, requestBody, }: {
+        url: string;
+        requestBody?: {
+            url?: string;
+        };
+    }): CancelablePromise<SuccessResponse>;
     static luhnValidator({ cc, }: {
         cc: string;
     }): CancelablePromise<SuccessResponse>;
@@ -5494,6 +5979,30 @@ declare class ToolsService {
     static tagihanPln({ nopel, }: {
         nopel: string;
     }): CancelablePromise<SuccessResponse>;
+    static tempmailIngCreate({ duration, }: {
+        duration?: 5 | 10 | 15 | 20 | 30 | 60;
+    }): CancelablePromise<SuccessResponse>;
+    static postTempmailIngCreate({ duration, }: {
+        duration?: 5 | 10 | 15 | 20 | 30 | 60;
+    }): CancelablePromise<SuccessResponse>;
+    static tempmailIngInbox({ email, }: {
+        email: string;
+    }): CancelablePromise<SuccessResponse>;
+    static tempmailIngMessage({ email, id, }: {
+        email: string;
+        id: string;
+    }): CancelablePromise<SuccessResponse>;
+    static tempmailIoCreate({ minLength, maxLength, }: {
+        minLength?: number;
+        maxLength?: number;
+    }): CancelablePromise<SuccessResponse>;
+    static postTempmailIoCreate({ minLength, maxLength, }: {
+        minLength?: number;
+        maxLength?: number;
+    }): CancelablePromise<SuccessResponse>;
+    static tempmailIoInbox({ email, }: {
+        email: string;
+    }): CancelablePromise<SuccessResponse>;
     static tempmailDomains(): CancelablePromise<SuccessResponse>;
     static textCase({ text, _case, }: {
         text: string;
@@ -5571,7 +6080,7 @@ declare class ToolsService {
     }): CancelablePromise<SuccessResponse>;
     static timeTimezones(): CancelablePromise<SuccessResponse>;
     static timeWorld({ timezone, }: {
-        timezone: string;
+        timezone?: string;
     }): CancelablePromise<SuccessResponse>;
     static toPdf({ name, url, }: {
         name: string;
@@ -5668,13 +6177,13 @@ declare class UploadService {
     }): CancelablePromise<SuccessResponse>;
     static videy({ formData, }: {
         formData: {
-            file?: Blob;
+            file?: NazeMediaInput;
         };
     }): CancelablePromise<SuccessResponse>;
     static byservice({ service, formData, }: {
         service: 'uguuse' | 'quax' | 'tmpfiles' | 'imgbb' | 'github' | 'aceimg' | 'shz' | 'kappa' | 'pone' | 'leopard' | 'uploadee' | 'top4top';
         formData: {
-            file?: Blob;
+            file?: NazeMediaInput;
         };
     }): CancelablePromise<SuccessResponse>;
 }
@@ -5726,12 +6235,14 @@ interface NazeConfig {
     timeout?: number;
     headers?: Record<string, string>;
 }
+type UploadServiceName = 'uguuse' | 'quax' | 'tmpfiles' | 'imgbb' | 'github' | 'aceimg' | 'shz' | 'kappa' | 'pone' | 'leopard' | 'uploadee' | 'top4top';
 declare class Naze {
     readonly apiKey?: string;
     readonly baseUrl: string;
     readonly fallbackBaseUrl?: string;
     readonly fallbackCooldownMs: number;
     readonly timeout: number;
+    private readonly _config;
     readonly auth: typeof AuthenticationService;
     readonly authentication: typeof AuthenticationService;
     readonly ai: typeof AiService;
@@ -5766,14 +6277,29 @@ declare class Naze {
     readonly upload: typeof UploadService;
     readonly uploader: typeof UploadService;
     readonly weather: typeof WeatherService;
+    static file(input: NazeMediaInput, filename?: string, contentType?: string): NazeMediaFile;
+    static fromFile(filePath: string, filename?: string, contentType?: string): Promise<NazeMediaFile>;
     constructor(config?: NazeConfig);
+    request<T = any>(options: ApiRequestOptions): CancelablePromise<T>;
+    get<T = any>(path: string, query?: Record<string, any>, headers?: Record<string, string>): CancelablePromise<T>;
+    post<T = any>(path: string, options?: {
+        body?: any;
+        formData?: Record<string, any>;
+        query?: Record<string, any>;
+        headers?: Record<string, string>;
+        mediaType?: string;
+    }): CancelablePromise<T>;
+    uploadMedia<T = any>(service: UploadServiceName | (string & {}), input: NazeMediaInput, options?: {
+        filename?: string;
+        contentType?: string;
+    }): CancelablePromise<T>;
     getConfig(): OpenAPIConfig;
 }
 
 declare const DEFAULT_BASE_URL = "https://naze.dev/api/v1";
 declare const DEFAULT_FALLBACK_BASE_URL = "https://nazedev-api.hf.space";
 declare const DEFAULT_FALLBACK_COOLDOWN_MS = 60000;
-declare const DEFAULT_TIMEOUT_MS = 30000;
+declare const DEFAULT_TIMEOUT_MS = 60000;
 declare function resetFailoverState(): void;
 
-export { AiService, AnimalsService, AnimeService, ApiError, AuthenticationService, BypassService, CancelError, CancelablePromise, CreateService, DEFAULT_BASE_URL, DEFAULT_FALLBACK_BASE_URL, DEFAULT_FALLBACK_COOLDOWN_MS, DEFAULT_TIMEOUT_MS, DeveloperService, DownloadService, EducationService, EntertainmentService, Ephoto360Service, type ErrorResponse, type FeatureUnavailableResponse, FinanceService, GamesService, GeographyService, HealthService, MediaService, MusicService, Naze, type NazeConfig, NewsService, OpenAPI, type OpenAPIConfig, OtherService, PhotofuniaService, PrimbonService, RandomService, ReligionService, SearchService, SocialService, SportsService, type SuccessResponse, TextService, TextproService, ToolsService, UploadService, WeatherService, Naze as default, resetFailoverState };
+export { AiService, AnimalsService, AnimeService, ApiError, type ApiRequestOptions, type ApiResult, AuthenticationService, BypassService, CancelError, CancelablePromise, CreateService, DEFAULT_BASE_URL, DEFAULT_FALLBACK_BASE_URL, DEFAULT_FALLBACK_COOLDOWN_MS, DEFAULT_TIMEOUT_MS, type DetectedMediaType, DeveloperService, DownloadService, EducationService, EntertainmentService, Ephoto360Service, type ErrorResponse, type FeatureUnavailableResponse, FinanceService, GamesService, GeographyService, HealthService, MediaService, MusicService, Naze, ApiError as NazeApiError, type NazeConfig, NazeConnectionError, NazeError, type NazeErrorDetail, type NazeMedia, type NazeMediaFile, type NazeMediaInput, type NazeMediaMetadata, NazeTimeoutError, NewsService, OpenAPI, type OpenAPIConfig, OtherService, PhotofuniaService, PrimbonService, RandomService, ReligionService, SearchService, SocialService, SportsService, type SuccessResponse, TextService, TextproService, ToolsService, UploadService, type UploadServiceName, WeatherService, base64ToBytes, bytesToBase64, createMediaFile, Naze as default, detectMediaType, fromFile, isBinaryInput, isNazeMedia, isNazeMediaFile, resetFailoverState };
