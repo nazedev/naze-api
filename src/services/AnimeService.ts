@@ -10,6 +10,74 @@ import { request as __request } from '../core/request';
 export class AnimeService {
 
     /**
+     * Anichi.to - Anime Detail
+     * Fetch anime metadata, synopsis, rating, genres, and MAL ID from an Anichi.to anime URL.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static anichiDetail({
+url,
+}: {
+/** Anichi.to / Anichi.cz anime detail URL **/
+url: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/anime/anichi/detail',
+            query: {
+                'url': url,
+            },
+        });
+    }
+
+    /**
+     * Anichi.to - Latest Updated Anime
+     * Fetch the latest updated anime list from Anichi.to.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static anichiLatest(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/anime/anichi/latest',
+        });
+    }
+
+    /**
+     * Anichi.to - Most Viewed Anime
+     * Fetch popular / most-viewed anime from Anichi.to.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static anichiPopular(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/anime/anichi/popular',
+        });
+    }
+
+    /**
+     * Anichi.to - Search Anime
+     * Search anime titles on Anichi.to by keyword.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static anichiSearch({
+q,
+}: {
+/** Anime search keyword **/
+q: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/anime/anichi/search',
+            query: {
+                'q': q,
+            },
+        });
+    }
+
+    /**
      * Anichin Donghua & Anime Sub Indo Scraper
      * Fetch latest releases, schedule, genres, anime details, episodes, and streaming/download links from anichin.moe.
      * @returns SuccessResponse Successful response
@@ -125,58 +193,8 @@ page?: number,
     }
 
     /**
-     * Search Anime Quotes from OtakOtaku
-     * Search iconic quotes from popular anime by keyword, character name, or anime title.
-     * @returns SuccessResponse Successful response
-     * @throws ApiError
-     */
-    public static animeQuotes({
-query,
-filter,
-}: {
-/** Search keyword, anime name, or character name **/
-query: string,
-/** Search filter mode: quote, character, or anime (default: quote) **/
-filter?: 'quote' | 'character' | 'anime',
-}): CancelablePromise<SuccessResponse> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/anime/anime/quotes',
-            query: {
-                'query': query,
-                'filter': filter,
-            },
-        });
-    }
-
-    /**
-     * Search Anime Quotes from OtakOtaku
-     * Search iconic quotes from popular anime by keyword, character name, or anime title.
-     * @returns SuccessResponse Successful response
-     * @throws ApiError
-     */
-    public static postAnimeQuotes({
-query,
-filter,
-}: {
-/** Search keyword, anime name, or character name **/
-query: string,
-/** Search filter mode: quote, character, or anime (default: quote) **/
-filter?: 'quote' | 'character' | 'anime',
-}): CancelablePromise<SuccessResponse> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/anime/anime/quotes',
-            query: {
-                'query': query,
-                'filter': filter,
-            },
-        });
-    }
-
-    /**
      * AnimeIn Streaming Anime Sub Indo Scraper
-     * Fetch anime catalog, hot releases, search catalog, weekly schedule, and genres from animeinweb.com.
+     * Fetch anime catalog, hot releases, search catalog, weekly schedule, and genres from animeinweb.com (with automatic AniList fallback).
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -205,7 +223,7 @@ limit?: number,
 
     /**
      * AnimeIn Streaming Anime Sub Indo Scraper
-     * Fetch anime catalog, hot releases, search catalog, weekly schedule, and genres from animeinweb.com.
+     * Fetch anime catalog, hot releases, search catalog, weekly schedule, and genres from animeinweb.com (with automatic AniList fallback).
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -869,6 +887,56 @@ id?: string,
         return __request(OpenAPI, {
             method: 'GET',
             url: '/anime/quote',
+        });
+    }
+
+    /**
+     * Search Anime Quotes from OtakOtaku
+     * Search iconic quotes from popular anime by keyword, character name, or anime title.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static quotes({
+query,
+filter,
+}: {
+/** Search keyword, anime name, or character name **/
+query: string,
+/** Search filter mode: quote, character, or anime (default: quote) **/
+filter?: 'quote' | 'character' | 'anime',
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/anime/quotes',
+            query: {
+                'query': query,
+                'filter': filter,
+            },
+        });
+    }
+
+    /**
+     * Search Anime Quotes from OtakOtaku
+     * Search iconic quotes from popular anime by keyword, character name, or anime title.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postQuotes({
+query,
+filter,
+}: {
+/** Search keyword, anime name, or character name **/
+query: string,
+/** Search filter mode: quote, character, or anime (default: quote) **/
+filter?: 'quote' | 'character' | 'anime',
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/anime/quotes',
+            query: {
+                'query': query,
+                'filter': filter,
+            },
         });
     }
 
