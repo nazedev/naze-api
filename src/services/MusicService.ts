@@ -97,10 +97,17 @@ title: string,
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
-    public static musicbrainzArea(): CancelablePromise<SuccessResponse> {
+    public static musicbrainzArea({
+query,
+}: {
+query?: string,
+}): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/music/musicbrainz/area',
+            query: {
+                'query': query,
+            },
         });
     }
 
