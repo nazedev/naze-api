@@ -343,7 +343,7 @@ barcode: string,
 
     /**
      * Food Nutrition Facts
-     * Search for food nutrition facts using the USDA FoodData Central API.
+     * Search for food nutrition facts using USDA FoodData Central API with automatic Open Food Facts fallback.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
