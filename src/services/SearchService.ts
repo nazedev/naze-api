@@ -283,6 +283,48 @@ query: string,
     }
 
     /**
+     * DaFont - Search Fonts
+     * Search free downloadable fonts on DaFont.com by keyword, returning titles, authors, preview images, and font page links.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static dafont({
+q,
+}: {
+/** Font search keyword **/
+q: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/search/dafont',
+            query: {
+                'q': q,
+            },
+        });
+    }
+
+    /**
+     * DaFont - Font Detail & Download Link
+     * Extract font metadata, included font filenames, preview image, and direct ZIP download URL from a DaFont.com font page.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static dafontDetail({
+url,
+}: {
+/** DaFont.com font page URL **/
+url: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/search/dafont/detail',
+            query: {
+                'url': url,
+            },
+        });
+    }
+
+    /**
      * Search images on danbooru
      * This robust endpoint provides advanced search capabilities specifically tailored for the target platform or media type. By accepting a specific user query, it interfaces seamlessly with the corresponding external search engine, data repository, or API service to fetch highly relevant, up-to-date results. The endpoint processes the raw response and returns a cleanly structured JSON payload, typically containing titles, descriptions, direct URLs, and associated metadata. Developers can leverage this powerful tool to easily integrate comprehensive search functionalities into their chatbots, digital assistants, or customized aggregation dashboards without building complex, platform-specific scraping logic from scratch.
      * @returns SuccessResponse Successful response
@@ -463,6 +505,123 @@ query: string,
             query: {
                 'query': query,
             },
+        });
+    }
+
+    /**
+     * Giphy - Search Channels
+     * Search official creator and brand channels on Giphy.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static giphyChannels({
+q,
+limit = 25,
+offset,
+}: {
+/** Channel search keyword **/
+q: string,
+limit?: number,
+offset?: number,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/search/giphy/channels',
+            query: {
+                'q': q,
+                'limit': limit,
+                'offset': offset,
+            },
+        });
+    }
+
+    /**
+     * Giphy - GIF / Sticker Detail by ID
+     * Retrieve full metadata and media renditions for a specific Giphy GIF or sticker ID.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static giphyDetail({
+id,
+}: {
+/** Giphy GIF or sticker ID **/
+id: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/search/giphy/detail',
+            query: {
+                'id': id,
+            },
+        });
+    }
+
+    /**
+     * Giphy - Search Stickers
+     * Search animated transparent stickers on Giphy by keyword.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static giphyStickers({
+q,
+limit = 25,
+offset,
+rating = 'pg-13',
+}: {
+/** Search keyword **/
+q: string,
+limit?: number,
+offset?: number,
+rating?: 'g' | 'pg' | 'pg-13' | 'r',
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/search/giphy/stickers',
+            query: {
+                'q': q,
+                'limit': limit,
+                'offset': offset,
+                'rating': rating,
+            },
+        });
+    }
+
+    /**
+     * Giphy - Trending Stickers
+     * Fetch currently trending animated stickers from Giphy.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static giphyStickersTrending({
+limit = 25,
+offset,
+rating = 'pg-13',
+}: {
+limit?: number,
+offset?: number,
+rating?: 'g' | 'pg' | 'pg-13' | 'r',
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/search/giphy/stickers/trending',
+            query: {
+                'limit': limit,
+                'offset': offset,
+                'rating': rating,
+            },
+        });
+    }
+
+    /**
+     * Giphy - Trending Search Terms
+     * Get currently trending search keywords on Giphy.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static giphyTrendingSearches(): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/search/giphy/trending-searches',
         });
     }
 
@@ -1263,7 +1422,7 @@ query: string,
 
     /**
      * Search posts on reddit
-     * This robust endpoint provides advanced search capabilities specifically tailored for the target platform or media type. Includes 4 layers of fallback: 1) Official Reddit API, 2) PullPush API, 3) DuckDuckGo HTML Scraper, 4) Google Search Scraper.
+     * Search Reddit posts and return the Reddit listing, including valid empty results.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1475,8 +1634,8 @@ query: string,
     }
 
     /**
-     * Search tracks on spotify
-     * This robust endpoint provides advanced search capabilities specifically tailored for the target platform or media type. By accepting a specific user query, it interfaces seamlessly with the corresponding external search engine, data repository, or API service to fetch highly relevant, up-to-date results. The endpoint processes the raw response and returns a cleanly structured JSON payload, typically containing titles, descriptions, direct URLs, and associated metadata. Developers can leverage this powerful tool to easily integrate comprehensive search functionalities into their chatbots, digital assistants, or customized aggregation dashboards without building complex, platform-specific scraping logic from scratch.
+     * Search the Spotify catalog
+     * Return Spotify tracks, artists, albums and related catalog sections. Empty sections are arrays.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1539,7 +1698,7 @@ limit?: number,
 
     /**
      * Spotify Search 2
-     * Search for Spotify tracks.
+     * Spotify tracks with duration in seconds. Preview is null when unavailable.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1559,7 +1718,7 @@ query: string,
 
     /**
      * Spotify Search 2
-     * Search for Spotify tracks.
+     * Spotify tracks with duration in seconds. Preview is null when unavailable.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
