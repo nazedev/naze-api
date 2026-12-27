@@ -6,6 +6,7 @@ import type { SuccessResponse } from '../models/SuccessResponse';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
+import type { NazeMediaInput } from '../core/media';
 
 export class CreateService {
 
@@ -90,7 +91,7 @@ url: string,
 
     /**
      * Art Institute Search
-     * Art Institute Search API endpoint.
+     * Search artworks. If q is omitted the default query is cats.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -113,14 +114,26 @@ limit?: number,
 
     /**
      * Met Museum Objects All
-     * Met Museum Objects All API endpoint.
+     * Met Museum Objects catalog endpoint (filterable by departmentIds and limit).
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
-    public static artDesignMetMuseumObjectsAll(): CancelablePromise<SuccessResponse> {
+    public static artDesignMetMuseumObjectsAll({
+departmentIds,
+limit = 100,
+}: {
+/** Optional department ID filter (default: 11 - European Paintings for fast response) **/
+departmentIds?: string,
+/** Maximum object IDs returned (1-1000, default: 100) **/
+limit?: number,
+}): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/create/art/design/met/museum/objects/all',
+            query: {
+                'departmentIds': departmentIds,
+                'limit': limit,
+            },
         });
     }
 
@@ -169,7 +182,7 @@ limit?: number,
 
     /**
      * Create attp
-     * This endpoint offers animated text-to-picture (ATTP) generation, transforming standard text queries into dynamic, animated WebP images. By seamlessly connecting to specialized external rendering APIs, it processes text into vibrant animated stickers and proxies the resulting WebP buffer directly to the client. The built-in ETag caching architecture ensures identical requests are served near-instantly without redundant processing. This API is highly sought after by developers building modern chat applications or automated bots aiming to provide users with engaging, animated conversational assets.
+     * Render animated text locally as a GIF.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -189,7 +202,7 @@ text: string,
 
     /**
      * Create attp2
-     * This endpoint offers animated text-to-picture (ATTP) generation, transforming standard text queries into dynamic, animated WebP images. By seamlessly connecting to specialized external rendering APIs, it processes text into vibrant animated stickers and proxies the resulting WebP buffer directly to the client. The built-in ETag caching architecture ensures identical requests are served near-instantly without redundant processing. This API is highly sought after by developers building modern chat applications or automated bots aiming to provide users with engaging, animated conversational assets.
+     * Render animated text locally as a GIF.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -209,7 +222,7 @@ text: string,
 
     /**
      * Create attp3
-     * This endpoint offers animated text-to-picture (ATTP) generation, transforming standard text queries into dynamic, animated WebP images. By seamlessly connecting to specialized external rendering APIs, it processes text into vibrant animated stickers and proxies the resulting WebP buffer directly to the client. The built-in ETag caching architecture ensures identical requests are served near-instantly without redundant processing. This API is highly sought after by developers building modern chat applications or automated bots aiming to provide users with engaging, animated conversational assets.
+     * Render animated text locally as a GIF.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -229,7 +242,7 @@ text: string,
 
     /**
      * Create attp4
-     * This endpoint offers animated text-to-picture (ATTP) generation, transforming standard text queries into dynamic, animated WebP images. By seamlessly connecting to specialized external rendering APIs, it processes text into vibrant animated stickers and proxies the resulting WebP buffer directly to the client. The built-in ETag caching architecture ensures identical requests are served near-instantly without redundant processing. This API is highly sought after by developers building modern chat applications or automated bots aiming to provide users with engaging, animated conversational assets.
+     * Render animated text locally as a GIF.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -259,7 +272,7 @@ formData,
 }: {
 image?: string,
 formData?: {
-image?: Blob;
+image?: NazeMediaInput;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -275,7 +288,7 @@ image?: Blob;
 
     /**
      * Create brat
-     * This endpoint renders text into the iconic, highly recognizable 'Brat' style image aesthetic. By securely proxying the raw text query to an external rendering service, it rapidly returns the generated graphic as a raw PNG buffer. The integrated caching mechanism (ETag) intelligently avoids regenerating identical requests, significantly improving response times and minimizing external API usage. Content creators and social media application developers will find this tool perfect for injecting trendy, meme-style text graphics directly into their platforms with zero rendering overhead.
+     * Render text locally as a 512 x 512 PNG in Brat style.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -315,7 +328,7 @@ text: string,
 
     /**
      * Create brat2
-     * This endpoint renders text into the iconic, highly recognizable 'Brat' style image aesthetic. By securely proxying the raw text query to an external rendering service, it rapidly returns the generated graphic as a raw PNG buffer. The integrated caching mechanism (ETag) intelligently avoids regenerating identical requests, significantly improving response times and minimizing external API usage. Content creators and social media application developers will find this tool perfect for injecting trendy, meme-style text graphics directly into their platforms with zero rendering overhead.
+     * Render text as a 500 x 500 Brat PNG using the primary renderer with local backup.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -466,14 +479,24 @@ hex: string,
 
     /**
      * Color Contrast Checker
-     * Check contrast ratio (simplified).
+     * Compare two RGB hex colors using relative luminance. Pass indicates a ratio of at least 4.5.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
-    public static colorContrast(): CancelablePromise<SuccessResponse> {
+    public static colorContrast({
+foreground,
+background,
+}: {
+foreground?: string,
+background?: string,
+}): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/create/color/contrast',
+            query: {
+                'foreground': foreground,
+                'background': background,
+            },
         });
     }
 
@@ -595,7 +618,7 @@ formData,
 }: {
 image?: string,
 formData?: {
-image?: Blob;
+image?: NazeMediaInput;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -651,7 +674,7 @@ template: 'sketch_v2' | 'anime',
 style: string,
 image?: string,
 formData?: {
-image?: Blob;
+image?: NazeMediaInput;
 template?: string;
 style?: string;
 },
@@ -810,8 +833,8 @@ formData,
 image1?: string,
 image2?: string,
 formData?: {
-image1?: Blob;
-image2?: Blob;
+image1?: NazeMediaInput;
+image2?: NazeMediaInput;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -1078,7 +1101,7 @@ formData,
 }: {
 image?: string,
 formData?: {
-image?: Blob;
+image?: NazeMediaInput;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -1104,7 +1127,7 @@ formData,
 }: {
 image?: string,
 formData?: {
-image?: Blob;
+image?: NazeMediaInput;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -1399,6 +1422,80 @@ text: string,
     }
 
     /**
+     * Periodic Table Cutout Sticker Meme PNG Generator
+     * Create transparent PNG cutout-sticker meme images combining ransom-style uppercase boxes, colored chemical element pills, periodic table element tiles ([C][U][Te] or {CUTE}), and Apple emojis.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static periodicMeme({
+text,
+elements,
+bg,
+maxWidth,
+raw,
+}: {
+/** Input text. Use ALL CAPS for bold cutout boxes, element names (carbon, uranium) for tinted pills, [C][U][Te] or {CUTE} for periodic table tiles, [PHRASE] for grouped multi-word boxes, and emojis. **/
+text: string,
+/** Optional comma-separated words to automatically decompose into periodic table tiles (e.g. CUTE) **/
+elements?: string,
+/** Optional background color (default: transparent) **/
+bg?: string,
+/** Maximum line width in pixels before wrapping (default: 880, range: 200-2000) **/
+maxWidth?: number,
+/** If true, returns raw PNG binary instead of JSON base64 response **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/create/periodic-meme',
+            query: {
+                'text': text,
+                'elements': elements,
+                'bg': bg,
+                'max_width': maxWidth,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * Periodic Table Cutout Sticker Meme PNG Generator
+     * Create transparent PNG cutout-sticker meme images combining ransom-style uppercase boxes, colored chemical element pills, periodic table element tiles ([C][U][Te] or {CUTE}), and Apple emojis.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postPeriodicMeme({
+text,
+elements,
+bg,
+maxWidth,
+raw,
+}: {
+/** Input text. Use ALL CAPS for bold cutout boxes, element names (carbon, uranium) for tinted pills, [C][U][Te] or {CUTE} for periodic table tiles, [PHRASE] for grouped multi-word boxes, and emojis. **/
+text: string,
+/** Optional comma-separated words to automatically decompose into periodic table tiles (e.g. CUTE) **/
+elements?: string,
+/** Optional background color (default: transparent) **/
+bg?: string,
+/** Maximum line width in pixels before wrapping (default: 880, range: 200-2000) **/
+maxWidth?: number,
+/** If true, returns raw PNG binary instead of JSON base64 response **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/create/periodic-meme',
+            query: {
+                'text': text,
+                'elements': elements,
+                'bg': bg,
+                'max_width': maxWidth,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
      * Random High-Quality Photo
      * Get a random high-quality photo URL via Lorem Picsum (800x600).
      * @returns SuccessResponse Successful response
@@ -1468,7 +1565,7 @@ page?: number,
 
     /**
      * Create qc
-     * This endpoint dynamically generates a custom 'quote' image (QC) formatted specifically for chat applications. It accepts input parameters defining the message, author, and styling, securely proxying the request to a dedicated generation API. Implementing strict ETag-based caching reduces redundant processing and saves bandwidth by returning HTTP 304 for unchanged inputs. Developers can utilize this endpoint to create beautiful, shareable chat quote bubbles instantly, complete with customizable avatars and background colors seamlessly returned as inline PNG buffers.
+     * Render a quote locally as PNG using text, name and an optional avatar URL. Text limit is 4096 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1488,7 +1585,7 @@ text: string,
 
     /**
      * Create qc
-     * This endpoint dynamically generates a custom 'quote' image (QC) formatted specifically for chat applications. It accepts input parameters defining the message, author, and styling, securely proxying the request to a dedicated generation API. Implementing strict ETag-based caching reduces redundant processing and saves bandwidth by returning HTTP 304 for unchanged inputs. Developers can utilize this endpoint to create beautiful, shareable chat quote bubbles instantly, complete with customizable avatars and background colors seamlessly returned as inline PNG buffers.
+     * Render a quote locally as PNG using text, name and an optional avatar URL. Text limit is 4096 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1508,7 +1605,7 @@ text: string,
 
     /**
      * Create qc2
-     * This endpoint dynamically generates a custom 'quote' image (QC) formatted specifically for chat applications. It accepts input parameters defining the message, author, and styling, securely proxying the request to a dedicated generation API. Implementing strict ETag-based caching reduces redundant processing and saves bandwidth by returning HTTP 304 for unchanged inputs. Developers can utilize this endpoint to create beautiful, shareable chat quote bubbles instantly, complete with customizable avatars and background colors seamlessly returned as inline PNG buffers.
+     * Render a quote locally as PNG using text, name and an optional avatar URL. Text limit is 4096 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1534,7 +1631,7 @@ avatar?: string,
 
     /**
      * Create qc2
-     * This endpoint dynamically generates a custom 'quote' image (QC) formatted specifically for chat applications. It accepts input parameters defining the message, author, and styling, securely proxying the request to a dedicated generation API. Implementing strict ETag-based caching reduces redundant processing and saves bandwidth by returning HTTP 304 for unchanged inputs. Developers can utilize this endpoint to create beautiful, shareable chat quote bubbles instantly, complete with customizable avatars and background colors seamlessly returned as inline PNG buffers.
+     * Render a quote locally as PNG using text, name and an optional avatar URL. Text limit is 4096 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1560,7 +1657,7 @@ avatar?: string,
 
     /**
      * Create qc3
-     * This endpoint dynamically generates a custom 'quote' image (QC) formatted specifically for chat applications. It accepts input parameters defining the message, author, and styling, securely proxying the request to a dedicated generation API. Implementing strict ETag-based caching reduces redundant processing and saves bandwidth by returning HTTP 304 for unchanged inputs. Developers can utilize this endpoint to create beautiful, shareable chat quote bubbles instantly, complete with customizable avatars and background colors seamlessly returned as inline PNG buffers.
+     * Render a quote locally as PNG using text, name and an optional avatar URL. Text limit is 4096 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1580,7 +1677,7 @@ text: string,
 
     /**
      * Create qc3
-     * This endpoint dynamically generates a custom 'quote' image (QC) formatted specifically for chat applications. It accepts input parameters defining the message, author, and styling, securely proxying the request to a dedicated generation API. Implementing strict ETag-based caching reduces redundant processing and saves bandwidth by returning HTTP 304 for unchanged inputs. Developers can utilize this endpoint to create beautiful, shareable chat quote bubbles instantly, complete with customizable avatars and background colors seamlessly returned as inline PNG buffers.
+     * Render a quote locally as PNG using text, name and an optional avatar URL. Text limit is 4096 characters.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1610,7 +1707,7 @@ formData,
 }: {
 image?: string,
 formData?: {
-image?: Blob;
+image?: NazeMediaInput;
 },
 }): CancelablePromise<SuccessResponse> {
         return __request(OpenAPI, {
@@ -1618,6 +1715,61 @@ image?: Blob;
             url: '/create/removebg',
             query: {
                 'image': image,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Background Remover V2 (Fast Transparent PNG)
+     * Remove background from any image (via URL, base64, or multipart/form-data file upload) and return a transparent PNG URL or raw binary PNG when raw=true.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static removebgV2({
+image,
+raw = false,
+}: {
+image?: string,
+/** If true, returns the transparent PNG binary directly. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/create/removebg-v2',
+            query: {
+                'image': image,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * AI Background Remover V2 (Fast Transparent PNG)
+     * Remove background from any image (via URL, base64, or multipart/form-data file upload) and return a transparent PNG URL or raw binary PNG when raw=true.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postRemovebgV2({
+image,
+raw = false,
+formData,
+}: {
+image?: string,
+/** If true, returns the transparent PNG binary directly. **/
+raw?: boolean,
+formData?: {
+image?: NazeMediaInput;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/create/removebg-v2',
+            query: {
+                'image': image,
+                'raw': raw,
             },
             formData: formData,
             mediaType: 'multipart/form-data',
@@ -2001,7 +2153,7 @@ formData,
 image?: string,
 scale?: 2 | 4,
 formData?: {
-image?: Blob;
+image?: NazeMediaInput;
 scale?: 2 | 4;
 },
 }): CancelablePromise<SuccessResponse> {
@@ -2011,6 +2163,135 @@ scale?: 2 | 4;
             query: {
                 'image': image,
                 'scale': scale,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * AI Image Upscaler (ESRGAN 2x / 4x)
+     * Upscale an image (via URL, base64, or multipart/form-data file upload) by 2x or 4x using ESRGAN photo/anime super-resolution.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static upscaleEsrgan({
+image,
+scale = '2',
+mode = 'photo',
+raw = false,
+}: {
+image?: string,
+scale?: '2' | '4',
+mode?: 'photo' | 'anime',
+/** If true, returns the upscaled image binary directly. **/
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/create/upscale-esrgan',
+            query: {
+                'image': image,
+                'scale': scale,
+                'mode': mode,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * AI Image Upscaler (ESRGAN 2x / 4x)
+     * Upscale an image (via URL, base64, or multipart/form-data file upload) by 2x or 4x using ESRGAN photo/anime super-resolution.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postUpscaleEsrgan({
+image,
+scale = '2',
+mode = 'photo',
+raw = false,
+formData,
+}: {
+image?: string,
+scale?: '2' | '4',
+mode?: 'photo' | 'anime',
+/** If true, returns the upscaled image binary directly. **/
+raw?: boolean,
+formData?: {
+image?: NazeMediaInput;
+scale?: '2' | '4';
+mode?: 'photo' | 'anime';
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/create/upscale-esrgan',
+            query: {
+                'image': image,
+                'scale': scale,
+                'mode': mode,
+                'raw': raw,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+        });
+    }
+
+    /**
+     * ImgLarger AI Image Upscaler (2x / 4x)
+     * Upscale images by 2x or 4x using ImgLarger AI Upscaler. Accepts image URL, base64 data URI, or multipart/form-data file upload.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static upscaleImglarger({
+image,
+scale = 2,
+raw = false,
+}: {
+image?: string,
+scale?: 2 | 4,
+raw?: boolean,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/create/upscale-imglarger',
+            query: {
+                'image': image,
+                'scale': scale,
+                'raw': raw,
+            },
+        });
+    }
+
+    /**
+     * ImgLarger AI Image Upscaler (2x / 4x)
+     * Upscale images by 2x or 4x using ImgLarger AI Upscaler. Accepts image URL, base64 data URI, or multipart/form-data file upload.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static postUpscaleImglarger({
+image,
+scale = 2,
+raw = false,
+formData,
+}: {
+image?: string,
+scale?: 2 | 4,
+raw?: boolean,
+formData?: {
+image?: NazeMediaInput;
+scale?: 2 | 4;
+raw?: boolean;
+},
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/create/upscale-imglarger',
+            query: {
+                'image': image,
+                'scale': scale,
+                'raw': raw,
             },
             formData: formData,
             mediaType: 'multipart/form-data',
