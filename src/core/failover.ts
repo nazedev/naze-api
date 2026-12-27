@@ -1,7 +1,7 @@
 export const DEFAULT_BASE_URL = 'https://naze.dev/api/v1';
 export const DEFAULT_FALLBACK_BASE_URL = 'https://nazedev-api.hf.space';
 export const DEFAULT_FALLBACK_COOLDOWN_MS = 60_000;
-export const DEFAULT_TIMEOUT_MS = 30_000;
+export const DEFAULT_TIMEOUT_MS = 60_000;
 
 /**
  * Cloudflare origin/tunnel unreachable status codes (e.g., 530 = Error 1033 Argo Tunnel offline
@@ -20,6 +20,7 @@ const DEFAULT_PRIMARY_BASES = new Set([
     'https://www.naze.dev/api/v1',
 ]);
 
+const MAX_TRACKED_FAILOVER_KEYS = 64;
 const primaryUnhealthyUntilMap = new Map<string, number>();
 
 export function normalizeBaseUrl(url: string): string {
@@ -63,9 +64,14 @@ export function shouldFailoverResponse(status: number, contentType?: string | nu
     }
     if (GATEWAY_HTML_ERROR_STATUSES.has(status)) {
         const ct = (contentType || '').toLowerCase();
-        return !ct.includes('application/json');
+        return !ct.includes('application/json') && !ct.includes('+json');
     }
     return false;
+}
+
+export function isIdempotentMethod(method?: string): boolean {
+    const m = (method || 'GET').toUpperCase();
+    return m === 'GET' || m === 'HEAD' || m === 'OPTIONS';
 }
 
 function getStateKey(primaryBase: string, fallbackBase: string): string {
@@ -84,8 +90,6 @@ export function getOrderedBaseUrls(primaryBase: string, fallbackBase?: string): 
     const unhealthyUntil = primaryUnhealthyUntilMap.get(key) ?? 0;
 
     if (Date.now() < unhealthyUntil) {
-        // Primary recently failed (e.g., home STB/Nginx outage) -> route straight to fallback,
-        // keeping primary as secondary safety net in case fallback itself errors.
         return [fallback, primary];
     }
 
@@ -100,6 +104,10 @@ export function markPrimaryUnhealthy(
     const key = getStateKey(primaryBase, fallbackBase);
     const safeCooldown = Number.isFinite(cooldownMs) && cooldownMs > 0 ? cooldownMs : 0;
     if (safeCooldown > 0) {
+        if (primaryUnhealthyUntilMap.size >= MAX_TRACKED_FAILOVER_KEYS && !primaryUnhealthyUntilMap.has(key)) {
+            const oldestKey = primaryUnhealthyUntilMap.keys().next().value;
+            if (oldestKey) primaryUnhealthyUntilMap.delete(oldestKey);
+        }
         primaryUnhealthyUntilMap.set(key, Date.now() + safeCooldown);
     }
 }
