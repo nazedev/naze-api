@@ -93,7 +93,7 @@ area: string,
 
     /**
      * BMKG Prakiraan Cuaca
-     * Get the BMKG weather forecast for a specific region ID (use /bmkg/weather/areas to get the ID).
+     * Get the official BMKG weather forecast for an Indonesian region (supports official adm4 code e.g. 31.71.01.1001 or legacy region ID).
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
