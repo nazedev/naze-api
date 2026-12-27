@@ -469,7 +469,7 @@ username: string,
 
     /**
      * Quote of the Day
-     * Returns the quote of the day from ZenQuotes.
+     * Returns the quote of the day from ZenQuotes with automatic DummyJSON fallback.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
