@@ -175,8 +175,8 @@ url: string,
     }
 
     /**
-     * Download douyin
-     * This highly specialized endpoint enables the extraction and downloading of media from Douyin (Chinese TikTok). Utilizing a complex scraping mechanism that bypasses token validation, calculates specific hashes, and handles dynamic cookies, it successfully retrieves high-quality video formats without watermarks. The response includes comprehensive metadata alongside the video streamed directly as a Base64-encoded string. This is essential for applications looking to bridge cross-region content barriers and automate the archiving of popular Douyin videos securely and reliably.
+     * Download Douyin
+     * Return metadata and a stream URL for the selected video. Use the URL while it is valid.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -238,7 +238,7 @@ url: string,
 
     /**
      * Stream douyin video
-     * Proxy endpoint to stream douyin video using token
+     * Stream MP4 or WebM from the Douyin token. Maximum 256 MiB and 120 seconds.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1097,7 +1097,7 @@ download?: boolean,
 
     /**
      * Download spotify
-     * This endpoint provides a robust solution for extracting metadata and downloading tracks directly from Spotify. Accepting a valid Spotify track URL, it utilizes specialized scraping logic to securely bypass platform barriers and fetch the direct audio streaming link alongside comprehensive track details like artist, album, and release date. This functionality is essential for developers integrating seamless music downloading features into utility bots or personal media archiving platforms, offering users a quick and reliable way to access Spotify tracks.
+     * Download a Spotify track using SpotifyDL. Supply a full track URL.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1189,7 +1189,7 @@ track?: number,
 
     /**
      * Spotify Downloader
-     * Download a Spotify track by matching with YouTube Music.
+     * Download a Spotify track using SpotifyDL. Supply a full track URL.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1209,7 +1209,7 @@ url: string,
 
     /**
      * Spotify Downloader
-     * Download a Spotify track by matching with YouTube Music.
+     * Download a Spotify track using SpotifyDL. Supply a full track URL.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1387,7 +1387,7 @@ page?: number,
 
     /**
      * Download tiktok
-     * This endpoint serves as the primary TikTok media downloader, leveraging an internal scraping library to extract high-quality, watermark-free videos and metadata. By accepting a standard TikTok video URL, it rapidly parses the platform data structures and returns the direct video URI within a clean JSON response. This reliable tool is perfect for developers building social media archiving utilities or content reposting bots that require immediate, unimpeded access to trending TikTok media.
+     * Return TikTok post metadata and download.video, download.images (Photo Mode / Live Photo), or download.music from the multi-region native host pool.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1430,7 +1430,7 @@ pages?: number,
 
     /**
      * Download tiktok2
-     * This secondary TikTok downloader endpoint offers an alternative scraping mechanism through a dedicated external API provider (BK9). It accepts a TikTok URL and securely proxies the request to retrieve both video and audio assets, typically without watermarks. By returning the comprehensive media URIs in a structured format, it acts as an invaluable fallback for developers aiming to maintain high availability in their media download applications, ensuring consistent service even if primary internal scraping methods are temporarily disrupted.
+     * Return TikTok itemStruct metadata (video, imagePost slides, and audio) from the post page.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
@@ -1450,7 +1450,7 @@ url: string,
 
     /**
      * Download tiktok3
-     * This supplementary TikTok downloader endpoint provides a third, highly resilient method for extracting TikTok media utilizing another distinct external service (eepy.today). Functioning via a POST request, it securely transmits the target URL and returns a detailed JSON response encompassing various available video formats and audio tracks. This API is strategically implemented as a final fallback layer, guaranteeing maximum download success rates for developers managing high-traffic, versatile social media aggregation and archiving platforms.
+     * Return the MusicalDown video, slide, or audio result.
      * @returns SuccessResponse Successful response
      * @throws ApiError
      */
