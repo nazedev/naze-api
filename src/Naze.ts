@@ -1,5 +1,8 @@
 import { OpenAPI } from './core/OpenAPI';
 import type { OpenAPIConfig } from './core/OpenAPI';
+import type { ApiRequestOptions } from './core/ApiRequestOptions';
+import type { CancelablePromise } from './core/CancelablePromise';
+import { request as __request, runWithInstanceConfig } from './core/request';
 import {
     DEFAULT_BASE_URL,
     DEFAULT_FALLBACK_COOLDOWN_MS,
@@ -7,6 +10,14 @@ import {
     normalizeBaseUrl,
     resolveFallbackBaseUrl,
 } from './core/failover';
+import {
+    createMediaFile,
+    fromFile,
+    isBinaryInput,
+    parseDataUri,
+    type NazeMediaFile,
+    type NazeMediaInput,
+} from './core/media';
 
 import { AuthenticationService } from './services/AuthenticationService';
 import { AiService } from './services/AiService';
@@ -56,10 +67,37 @@ export interface NazeConfig {
      */
     fallbackCooldownMs?: number;
     /**
-     * Per-attempt HTTP request timeout in milliseconds. Default: `30000` (30s).
+     * Per-attempt HTTP request timeout in milliseconds. Default: `60000` (60s).
      */
     timeout?: number;
     headers?: Record<string, string>;
+}
+
+export type UploadServiceName =
+    | 'uguuse'
+    | 'quax'
+    | 'tmpfiles'
+    | 'imgbb'
+    | 'github'
+    | 'aceimg'
+    | 'shz'
+    | 'kappa'
+    | 'pone'
+    | 'leopard'
+    | 'uploadee'
+    | 'top4top';
+
+function bindService<T extends object>(service: T, instanceConfig: OpenAPIConfig): T {
+    return new Proxy(service, {
+        get(target, prop, receiver) {
+            const value = Reflect.get(target, prop, receiver);
+            if (typeof value === 'function') {
+                return (...args: any[]) =>
+                    runWithInstanceConfig(instanceConfig, () => value.apply(target, args));
+            }
+            return value;
+        },
+    });
 }
 
 export class Naze {
@@ -69,40 +107,65 @@ export class Naze {
     public readonly fallbackCooldownMs: number;
     public readonly timeout: number;
 
-    public readonly auth = AuthenticationService;
-    public readonly authentication = AuthenticationService;
-    public readonly ai = AiService;
-    public readonly animals = AnimalsService;
-    public readonly anime = AnimeService;
-    public readonly bypass = BypassService;
-    public readonly create = CreateService;
-    public readonly developer = DeveloperService;
-    public readonly download = DownloadService;
-    public readonly downloader = DownloadService;
-    public readonly education = EducationService;
-    public readonly entertainment = EntertainmentService;
-    public readonly ephoto360 = Ephoto360Service;
-    public readonly finance = FinanceService;
-    public readonly games = GamesService;
-    public readonly geography = GeographyService;
-    public readonly health = HealthService;
-    public readonly media = MediaService;
-    public readonly music = MusicService;
-    public readonly news = NewsService;
-    public readonly other = OtherService;
-    public readonly photofunia = PhotofuniaService;
-    public readonly primbon = PrimbonService;
-    public readonly random = RandomService;
-    public readonly religion = ReligionService;
-    public readonly search = SearchService;
-    public readonly social = SocialService;
-    public readonly sports = SportsService;
-    public readonly text = TextService;
-    public readonly textpro = TextproService;
-    public readonly tools = ToolsService;
-    public readonly upload = UploadService;
-    public readonly uploader = UploadService;
-    public readonly weather = WeatherService;
+    private readonly _config: OpenAPIConfig;
+
+    public readonly auth: typeof AuthenticationService;
+    public readonly authentication: typeof AuthenticationService;
+    public readonly ai: typeof AiService;
+    public readonly animals: typeof AnimalsService;
+    public readonly anime: typeof AnimeService;
+    public readonly bypass: typeof BypassService;
+    public readonly create: typeof CreateService;
+    public readonly developer: typeof DeveloperService;
+    public readonly download: typeof DownloadService;
+    public readonly downloader: typeof DownloadService;
+    public readonly education: typeof EducationService;
+    public readonly entertainment: typeof EntertainmentService;
+    public readonly ephoto360: typeof Ephoto360Service;
+    public readonly finance: typeof FinanceService;
+    public readonly games: typeof GamesService;
+    public readonly geography: typeof GeographyService;
+    public readonly health: typeof HealthService;
+    public readonly media: typeof MediaService;
+    public readonly music: typeof MusicService;
+    public readonly news: typeof NewsService;
+    public readonly other: typeof OtherService;
+    public readonly photofunia: typeof PhotofuniaService;
+    public readonly primbon: typeof PrimbonService;
+    public readonly random: typeof RandomService;
+    public readonly religion: typeof ReligionService;
+    public readonly search: typeof SearchService;
+    public readonly social: typeof SocialService;
+    public readonly sports: typeof SportsService;
+    public readonly text: typeof TextService;
+    public readonly textpro: typeof TextproService;
+    public readonly tools: typeof ToolsService;
+    public readonly upload: typeof UploadService;
+    public readonly uploader: typeof UploadService;
+    public readonly weather: typeof WeatherService;
+
+    /**
+     * Wrap raw binary data (Buffer, Uint8Array, ArrayBuffer, Blob, or base64/data URI)
+     * with an explicit filename and MIME type for multipart uploads or JSON media payloads.
+     */
+    public static file(
+        input: NazeMediaInput,
+        filename?: string,
+        contentType?: string,
+    ): NazeMediaFile {
+        return createMediaFile(input, filename, contentType);
+    }
+
+    /**
+     * Read a local file from disk (Node.js only) into a NazeMediaFile ready for upload/media endpoints.
+     */
+    public static fromFile(
+        filePath: string,
+        filename?: string,
+        contentType?: string,
+    ): Promise<NazeMediaFile> {
+        return fromFile(filePath, filename, contentType);
+    }
 
     constructor(config: NazeConfig = {}) {
         const envKey =
@@ -115,29 +178,157 @@ export class Naze {
         this.fallbackCooldownMs = config.fallbackCooldownMs ?? DEFAULT_FALLBACK_COOLDOWN_MS;
         this.timeout = config.timeout ?? DEFAULT_TIMEOUT_MS;
 
-        OpenAPI.BASE = this.baseUrl;
-        OpenAPI.FALLBACK_BASE = this.fallbackBaseUrl;
-        OpenAPI.FALLBACK_COOLDOWN_MS = this.fallbackCooldownMs;
-        OpenAPI.TIMEOUT = this.timeout;
-
+        const instanceHeaders: Record<string, string> = {
+            ...(config.headers || {}),
+        };
         if (this.apiKey) {
-            OpenAPI.TOKEN = this.apiKey;
-            OpenAPI.HEADERS = {
-                ...((OpenAPI.HEADERS as Record<string, string>) || {}),
-                'x-api-key': this.apiKey,
-                'apikey': this.apiKey,
-                ...(config.headers || {}),
-            };
-        } else if (config.headers) {
-            OpenAPI.HEADERS = {
-                ...((OpenAPI.HEADERS as Record<string, string>) || {}),
-                ...config.headers,
-            };
+            instanceHeaders['x-api-key'] = this.apiKey;
+            instanceHeaders['apikey'] = this.apiKey;
         }
+
+        this._config = {
+            BASE: this.baseUrl,
+            FALLBACK_BASE: this.fallbackBaseUrl,
+            FALLBACK_COOLDOWN_MS: this.fallbackCooldownMs,
+            TIMEOUT: this.timeout,
+            VERSION: OpenAPI.VERSION,
+            WITH_CREDENTIALS: OpenAPI.WITH_CREDENTIALS,
+            CREDENTIALS: OpenAPI.CREDENTIALS,
+            TOKEN: this.apiKey,
+            HEADERS: Object.keys(instanceHeaders).length > 0 ? instanceHeaders : undefined,
+        };
+
+        // Keep legacy global OpenAPI synchronized cleanly (fresh headers, no cross-instance leak)
+        OpenAPI.BASE = this._config.BASE;
+        OpenAPI.FALLBACK_BASE = this._config.FALLBACK_BASE;
+        OpenAPI.FALLBACK_COOLDOWN_MS = this._config.FALLBACK_COOLDOWN_MS;
+        OpenAPI.TIMEOUT = this._config.TIMEOUT;
+        OpenAPI.TOKEN = this._config.TOKEN;
+        OpenAPI.HEADERS = this._config.HEADERS ? { ...instanceHeaders } : undefined;
+
+        // Bind every category service to this instance's isolated config
+        const boundAuth = bindService(AuthenticationService, this._config);
+        this.auth = boundAuth;
+        this.authentication = boundAuth;
+        this.ai = bindService(AiService, this._config);
+        this.animals = bindService(AnimalsService, this._config);
+        this.anime = bindService(AnimeService, this._config);
+        this.bypass = bindService(BypassService, this._config);
+        this.create = bindService(CreateService, this._config);
+        this.developer = bindService(DeveloperService, this._config);
+        const boundDownload = bindService(DownloadService, this._config);
+        this.download = boundDownload;
+        this.downloader = boundDownload;
+        this.education = bindService(EducationService, this._config);
+        this.entertainment = bindService(EntertainmentService, this._config);
+        this.ephoto360 = bindService(Ephoto360Service, this._config);
+        this.finance = bindService(FinanceService, this._config);
+        this.games = bindService(GamesService, this._config);
+        this.geography = bindService(GeographyService, this._config);
+        this.health = bindService(HealthService, this._config);
+        this.media = bindService(MediaService, this._config);
+        this.music = bindService(MusicService, this._config);
+        this.news = bindService(NewsService, this._config);
+        this.other = bindService(OtherService, this._config);
+        this.photofunia = bindService(PhotofuniaService, this._config);
+        this.primbon = bindService(PrimbonService, this._config);
+        this.random = bindService(RandomService, this._config);
+        this.religion = bindService(ReligionService, this._config);
+        this.search = bindService(SearchService, this._config);
+        this.social = bindService(SocialService, this._config);
+        this.sports = bindService(SportsService, this._config);
+        this.text = bindService(TextService, this._config);
+        this.textpro = bindService(TextproService, this._config);
+        this.tools = bindService(ToolsService, this._config);
+        const boundUpload = bindService(UploadService, this._config);
+        this.upload = boundUpload;
+        this.uploader = boundUpload;
+        this.weather = bindService(WeatherService, this._config);
+    }
+
+    /**
+     * Execute a raw HTTP request using this client instance's configuration and automatic failover.
+     */
+    public request<T = any>(options: ApiRequestOptions): CancelablePromise<T> {
+        return __request<T>(this._config, options);
+    }
+
+    /**
+     * Convenience GET request using this client instance's configuration.
+     */
+    public get<T = any>(
+        path: string,
+        query?: Record<string, any>,
+        headers?: Record<string, string>,
+    ): CancelablePromise<T> {
+        return __request<T>(this._config, {
+            method: 'GET',
+            url: path,
+            query,
+            headers,
+        });
+    }
+
+    /**
+     * Convenience POST request (supports JSON body, multipart formData, and binary media inputs).
+     */
+    public post<T = any>(
+        path: string,
+        options?: {
+            body?: any;
+            formData?: Record<string, any>;
+            query?: Record<string, any>;
+            headers?: Record<string, string>;
+            mediaType?: string;
+        },
+    ): CancelablePromise<T> {
+        return __request<T>(this._config, {
+            method: 'POST',
+            url: path,
+            body: options?.body,
+            formData: options?.formData,
+            query: options?.query,
+            headers: options?.headers,
+            mediaType: options?.mediaType,
+        });
+    }
+
+    /**
+     * Upload media to any Naze upload service (`uguuse`, `top4top`, `quax`, `tmpfiles`, `imgbb`, `github`, etc.).
+     * Accepts a remote HTTP(S) URL, Buffer, Uint8Array, ArrayBuffer, Blob, File, Naze.file(), or base64 data URI.
+     */
+    public uploadMedia<T = any>(
+        service: UploadServiceName | (string & {}),
+        input: NazeMediaInput,
+        options?: { filename?: string; contentType?: string },
+    ): CancelablePromise<T> {
+        const cleanService = String(service || '').trim().toLowerCase();
+        if (typeof input === 'string' && /^https?:\/\//i.test(input.trim())) {
+            return __request<T>(this._config, {
+                method: 'POST',
+                url: '/upload/{service}',
+                path: { service: cleanService },
+                body: { url: input.trim() },
+                mediaType: 'application/json',
+            });
+        }
+        const mediaValue =
+            isBinaryInput(input) || (typeof input === 'string' && parseDataUri(input))
+                ? options?.filename || options?.contentType
+                    ? createMediaFile(input, options.filename, options.contentType)
+                    : input
+                : createMediaFile(input, options?.filename, options?.contentType);
+        return __request<T>(this._config, {
+            method: 'POST',
+            url: '/upload/{service}',
+            path: { service: cleanService },
+            formData: { file: mediaValue },
+            mediaType: 'multipart/form-data',
+        });
     }
 
     public getConfig(): OpenAPIConfig {
-        return OpenAPI;
+        return { ...this._config };
     }
 }
 
