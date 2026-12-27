@@ -145,6 +145,77 @@ query: string,
     }
 
     /**
+     * Kompas.com - Article Detail
+     * Fetch full article content, images, videos, author, and metadata from Kompas.com by article GUID.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static kompasDetail({
+guid,
+}: {
+/** Kompas article GUID obtained from /news/kompas/latest **/
+guid: string,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/news/kompas/detail',
+            query: {
+                'guid': guid,
+            },
+        });
+    }
+
+    /**
+     * Kompas.com - Latest News
+     * Fetch the latest news articles from Kompas.com mobile API with pagination and limit support.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static kompasLatest({
+page = 1,
+limit = 20,
+}: {
+/** Page number (default: 1) **/
+page?: number,
+/** Maximum number of articles returned (1-60, default: 20) **/
+limit?: number,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/news/kompas/latest',
+            query: {
+                'page': page,
+                'limit': limit,
+            },
+        });
+    }
+
+    /**
+     * Kompas.com - Related Articles
+     * Fetch recommended related articles from Kompas.com for a given Kompas article URL.
+     * @returns SuccessResponse Successful response
+     * @throws ApiError
+     */
+    public static kompasRelated({
+url,
+limit = 10,
+}: {
+/** Kompas article page URL **/
+url: string,
+/** Maximum related articles to return (1-30, default: 10) **/
+limit?: number,
+}): CancelablePromise<SuccessResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/news/kompas/related',
+            query: {
+                'url': url,
+                'limit': limit,
+            },
+        });
+    }
+
+    /**
      * MAGMA Indonesia Volcano & Geological Hazard Information
      * Get real-time Indonesian volcano status, recent eruption logs, and volcano catalog from official ESDM MAGMA.
      * @returns SuccessResponse Successful response
