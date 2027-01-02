@@ -58,13 +58,50 @@ export function resolveFallbackBaseUrl(
     return undefined;
 }
 
-export function shouldFailoverResponse(status: number, contentType?: string | null): boolean {
+export function isGatewayErrorStatus(status: number): boolean {
+    return GATEWAY_HTML_ERROR_STATUSES.has(status);
+}
+
+export function isCloudflareJsonError(body: unknown): boolean {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return false;
+    }
+    const obj = body as Record<string, unknown>;
+    // Never failover a genuine Naze API backend JSON error envelope
+    if (typeof obj.success === 'boolean') {
+        return false;
+    }
+    if (obj.cloudflare_error === true) {
+        return true;
+    }
+    if (typeof obj.type === 'string' && /developers\.cloudflare\.com/i.test(obj.type)) {
+        return true;
+    }
+    if (
+        typeof obj.ray_id === 'string' &&
+        (obj.error_category === 'origin' ||
+            obj.error_category === 'cloudflare' ||
+            typeof obj.error_name === 'string')
+    ) {
+        return true;
+    }
+    return false;
+}
+
+export function shouldFailoverResponse(
+    status: number,
+    contentType?: string | null,
+    parsedBody?: unknown,
+): boolean {
     if (CF_ORIGIN_ERROR_STATUSES.has(status)) {
         return true;
     }
     if (GATEWAY_HTML_ERROR_STATUSES.has(status)) {
         const ct = (contentType || '').toLowerCase();
-        return !ct.includes('application/json') && !ct.includes('+json');
+        if (!ct.includes('application/json') && !ct.includes('+json')) {
+            return true;
+        }
+        return isCloudflareJsonError(parsedBody);
     }
     return false;
 }

@@ -47,6 +47,8 @@ function extractMessageFromBody(body: any, fallback: string): string {
         if (body.error && typeof body.error === 'object' && typeof body.error.message === 'string' && body.error.message.trim()) {
             return body.error.message.trim();
         }
+        if (typeof body.detail === 'string' && body.detail.trim()) return body.detail.trim();
+        if (typeof body.title === 'string' && body.title.trim()) return body.title.trim();
     }
     return fallback;
 }

@@ -318,3 +318,78 @@ test('Origin failover is write-safe (POST never replays on timeout) and isolates
     assert.equal(seenAuth.find((s) => s.key === 'nz_key_ALPHA')?.url, 'https://a.example.test/games/tebakkata');
     assert.equal(seenAuth.find((s) => s.key === 'nz_key_BETA')?.url, 'https://b.example.test/games/tebakkata');
 });
+
+test('Cloudflare RFC 7807 JSON 502 triggers failover while genuine Naze API JSON 502 does not', async (t) => {
+    resetFailoverState();
+    const origFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = origFetch; });
+
+    const cfJson502 = {
+        type: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-502/',
+        title: 'Error 502: Bad gateway',
+        status: 502,
+        detail: 'The origin web server returned an invalid or incomplete response to Cloudflare.',
+        error_code: 502,
+        error_name: 'origin_bad_gateway',
+        error_category: 'origin',
+        ray_id: 'a734289b985537b5',
+        zone: 'naze.dev',
+        cloudflare_error: true,
+        retryable: true,
+        retry_after: 60,
+    };
+
+    // 1. Cloudflare JSON 502 -> MUST fail over automatically to HF Space
+    const cfCalls = [];
+    globalThis.fetch = async (url) => {
+        cfCalls.push(String(url));
+        if (String(url).startsWith(DEFAULT_BASE_URL)) {
+            return new Response(JSON.stringify(cfJson502), {
+                status: 502,
+                headers: { 'content-type': 'application/json; charset=utf-8', 'retry-after': '60' },
+            });
+        }
+        return new Response(JSON.stringify({ success: true, code: 200, result: { name: 'Indonesia' } }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+        });
+    };
+    const client = new Naze({ apiKey: 'nz_live_cfjson', fallbackCooldownMs: 60_000 });
+    const res = await client.games.tebakbendera();
+    assert.equal(res.success, true);
+    assert.equal(res.result.name, 'Indonesia');
+    assert.deepEqual(cfCalls, [
+        `${DEFAULT_BASE_URL}/games/tebakbendera`,
+        `${DEFAULT_FALLBACK_BASE_URL}/games/tebakbendera`,
+    ]);
+
+    // 2. Genuine Naze API JSON 502 ({ success: false }) -> MUST NOT fail over
+    resetFailoverState();
+    const backendCalls = [];
+    globalThis.fetch = async (url) => {
+        backendCalls.push(String(url));
+        return new Response(JSON.stringify({
+            success: false,
+            code: 502,
+            message: 'Upstream scraper unavailable',
+            error: { code: 'UPSTREAM_ERROR', target: null, details: [] },
+        }), { status: 502, headers: { 'content-type': 'application/json; charset=utf-8' } });
+    };
+    const client2 = new Naze({ apiKey: 'nz_live_cfjson', fallbackCooldownMs: 0 });
+    await assert.rejects(
+        () => client2.get('/download/tiktok', { url: 'https://vt.tiktok.com/x' }),
+        (err) => err instanceof ApiError && err.status === 502 && err.message === 'Upstream scraper unavailable',
+    );
+    assert.equal(backendCalls.length, 1, 'Genuine Naze API JSON 502 must not trigger failover');
+
+    // 3. When fallback is disabled, Cloudflare JSON 502 surfaces clear RFC 7807 `detail` message
+    globalThis.fetch = async () => new Response(JSON.stringify(cfJson502), {
+        status: 502,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'retry-after': '60' },
+    });
+    const noFb = new Naze({ apiKey: 'nz_live_cfjson', fallbackBaseUrl: null });
+    await assert.rejects(
+        () => noFb.games.tebakbendera(),
+        (err) => err instanceof ApiError && err.status === 502 && err.message.includes('origin web server'),
+    );
+});

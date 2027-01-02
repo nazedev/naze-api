@@ -11,6 +11,7 @@ import {
     DEFAULT_FALLBACK_COOLDOWN_MS,
     DEFAULT_TIMEOUT_MS,
     getOrderedBaseUrls,
+    isGatewayErrorStatus,
     isIdempotentMethod,
     markPrimaryHealthy,
     markPrimaryUnhealthy,
@@ -416,6 +417,9 @@ export const request = <T>(config: OpenAPIConfig, options: ApiRequestOptions): C
 
             let finalResponse: Response | undefined;
             let finalUrl = getUrl(effectiveConfig, options, candidates[0]);
+            let prefetchedBody: any;
+            let hasPrefetchedBody = false;
+            let prefetchedHeaders: Record<string, string> | undefined;
             let lastError: unknown;
 
             for (let i = 0; i < candidates.length; i++) {
@@ -442,14 +446,34 @@ export const request = <T>(config: OpenAPIConfig, options: ApiRequestOptions): C
                     );
 
                     const contentType = response.headers.get('Content-Type');
-                    if (!isLastCandidate && shouldFailoverResponse(response.status, contentType)) {
-                        try {
-                            await response.body?.cancel?.();
-                        } catch {
-                            // Ignore body drain errors during failover
+                    let candidateBody: any;
+                    let candidateHeaders: Record<string, string> | undefined;
+                    let readCandidateBody = false;
+
+                    if (shouldFailoverResponse(response.status, contentType)) {
+                        if (!isLastCandidate) {
+                            try {
+                                await response.body?.cancel?.();
+                            } catch {
+                                // Ignore body drain errors during failover
+                            }
+                            continue;
                         }
-                        continue;
+                    } else if (isGatewayErrorStatus(response.status) && isJsonContentType(contentType)) {
+                        // Inspect JSON 502/503/504 once to detect Cloudflare RFC 7807 JSON gateway errors
+                        candidateHeaders = collectHeaders(response.headers);
+                        candidateBody = await getResponseBody(response, attemptUrl, candidateHeaders);
+                        readCandidateBody = true;
+                        if (!isLastCandidate && shouldFailoverResponse(response.status, contentType, candidateBody)) {
+                            continue;
+                        }
                     }
+
+                    const isFailoverStatus = shouldFailoverResponse(
+                        response.status,
+                        contentType,
+                        readCandidateBody ? candidateBody : undefined,
+                    );
 
                     // Update sticky failover state based on which origin answered
                     if (fallbackBase) {
@@ -458,7 +482,7 @@ export const request = <T>(config: OpenAPIConfig, options: ApiRequestOptions): C
                         } else if (
                             candidateBase === fallbackBase &&
                             candidates[0] === primaryBase &&
-                            !shouldFailoverResponse(response.status, contentType)
+                            !isFailoverStatus
                         ) {
                             markPrimaryUnhealthy(primaryBase, fallbackBase, cooldownMs);
                         }
@@ -466,6 +490,11 @@ export const request = <T>(config: OpenAPIConfig, options: ApiRequestOptions): C
 
                     finalResponse = response;
                     finalUrl = attemptUrl;
+                    if (readCandidateBody) {
+                        prefetchedBody = candidateBody;
+                        prefetchedHeaders = candidateHeaders;
+                        hasPrefetchedBody = true;
+                    }
                     break;
                 } catch (err) {
                     if (onCancel.isCancelled) {
@@ -487,8 +516,10 @@ export const request = <T>(config: OpenAPIConfig, options: ApiRequestOptions): C
             }
 
             if (!onCancel.isCancelled) {
-                const headersRecord = collectHeaders(finalResponse.headers);
-                const responseBody = await getResponseBody(finalResponse, finalUrl, headersRecord);
+                const headersRecord = prefetchedHeaders ?? collectHeaders(finalResponse.headers);
+                const responseBody = hasPrefetchedBody
+                    ? prefetchedBody
+                    : await getResponseBody(finalResponse, finalUrl, headersRecord);
                 const responseHeader = getResponseHeader(finalResponse, options.responseHeader);
 
                 const result: ApiResult = {
